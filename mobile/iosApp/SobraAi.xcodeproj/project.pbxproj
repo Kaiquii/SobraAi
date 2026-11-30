@@ -10,8 +10,10 @@
         A10000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
         A10000000000000000000003 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = SobraAi.app; sourceTree = BUILT_PRODUCTS_DIR; };
         A10000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/Base.xcconfig; sourceTree = "<group>"; };
+        A10000000000000000000017 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/Debug.xcconfig; sourceTree = "<group>"; };
+        A10000000000000000000018 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Configuration/Common.xcconfig; sourceTree = "<group>"; };
         A10000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-        A10000000000000000000006 = {isa = PBXGroup; children = (A10000000000000000000007, A10000000000000000000004, A10000000000000000000008); sourceTree = "<group>"; };
+        A10000000000000000000006 = {isa = PBXGroup; children = (A10000000000000000000007, A10000000000000000000004, A10000000000000000000017, A10000000000000000000018, A10000000000000000000008); sourceTree = "<group>"; };
         A10000000000000000000007 = {isa = PBXGroup; children = (A10000000000000000000002, A10000000000000000000005, A10000000000000000000015); path = SobraAi; sourceTree = "<group>"; };
         A10000000000000000000008 = {isa = PBXGroup; children = (A10000000000000000000003); name = Products; sourceTree = "<group>"; };
         A10000000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001); runOnlyForDeploymentPostprocessing = 0; };
@@ -24,7 +26,7 @@
         A10000000000000000000010 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000013, A10000000000000000000014); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
         A10000000000000000000011 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = dwarf; }; name = Debug; };
         A10000000000000000000012 = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; CLANG_ENABLE_MODULES = YES; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; }; name = Release; };
-        A10000000000000000000013 = {isa = XCBuildConfiguration; baseConfigurationReference = A10000000000000000000004; buildSettings = {SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; }; name = Debug; };
+        A10000000000000000000013 = {isa = XCBuildConfiguration; baseConfigurationReference = A10000000000000000000017; buildSettings = {SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG; }; name = Debug; };
         A10000000000000000000014 = {isa = XCBuildConfiguration; baseConfigurationReference = A10000000000000000000004; buildSettings = {SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
     };
     rootObject = A1000000000000000000000E;

@@ -116,18 +116,27 @@ Edite `iosApp/Configuration/Local.xcconfig`:
 
 ```xcconfig
 API_BASE_URL = https:/$()/example.invalid/
-// Necessário para assinatura em aparelho físico:
+// Opcional se a equipe já estiver selecionada no Xcode:
 // DEVELOPMENT_TEAM = SEU_TEAM_ID
-// Ajuste se sua equipe precisar de outro identificador:
-// PRODUCT_BUNDLE_IDENTIFIER = br.com.suaequipe.sobraai
 ```
 
 Use a mesma API real nas duas configurações. No `.xcconfig`, preserve
 `https:/$()/`: a expansão `$()` evita que `//` seja interpretado como comentário.
 Esse arquivo também é ignorado pelo Git. Para simulador sem assinatura, a equipe
 pode ficar sem configuração; para iPhone, informe seu Team ID ou selecione a
-equipe em **Signing & Capabilities** no Xcode. Alterar o bundle identifier muda
-o serviço de sessão do Keychain e exige novo login.
+equipe em **Signing & Capabilities** no Xcode.
+
+Para testar com uma conta Apple gratuita, abra **Signing & Capabilities** na
+configuração **Debug**, selecione a **Personal Team** dessa conta e mantenha
+**Automatically manage signing** ativado. O projeto gera
+`br.com.sobraai.app.ios.dev<TEAM_ID>` a partir da equipe
+selecionada. Sem equipe, o simulador usa `br.com.sobraai.app.ios.dev`. O build
+**Release** tem como padrão `br.com.sobraai.app.ios`.
+
+Se você já definiu `PRODUCT_BUNDLE_IDENTIFIER` no `Local.xcconfig` ou em
+**Build Settings** do target, esse valor tem preferência. Remova a substituição
+se quiser usar o identificador automático. Ao trocar de equipe, o iOS trata o
+build Debug como outra instalação, com sessão separada no Keychain.
 
 ### 3. Compilar e executar pelo Xcode
 

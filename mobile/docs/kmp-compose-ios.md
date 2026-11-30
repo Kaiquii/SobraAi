@@ -68,12 +68,14 @@ link Xcode, permissões, sensores ou funcionamento no aparelho.
 1. Instale JDK 21, Xcode compatível com Kotlin 2.4.21 e o SDK Android usado pelo
    repositório. O Gradle configura também `:app`, mesmo ao compilar para Apple.
 2. Copie `iosApp/Configuration/Local.xcconfig.example` para `Local.xcconfig` na
-   mesma pasta. Configure a URL HTTPS real e `DEVELOPMENT_TEAM`. A sintaxe
+   mesma pasta. Configure a URL HTTPS real. A sintaxe
    `https:/$()/` preserva barras no xcconfig. O domínio sintético do exemplo
    não permite login real. O arquivo local é ignorado no Git.
 3. Abra `iosApp/SobraAi.xcodeproj`, scheme `SobraAi`, com iPhone ou simulador ARM64.
-   Ajuste bundle identifier/equipe conforme sua conta. Alterar o bundle também
-   muda o serviço do Keychain e exige novo login.
+   Para rodar no iPhone, selecione sua equipe em **Signing & Capabilities**. O
+   build Debug deriva o Bundle ID da equipe selecionada, incluindo Personal Team.
+   Se a equipe mudar, a nova instalação terá uma sessão separada no Keychain.
+   Veja [a configuração de assinatura no README](../README.md#2-configurar-sdk-api-e-assinatura).
 4. Compile no Xcode. A fase `build-framework.sh` chama o Wrapper com
    `:sharedUi:embedAndSignAppleFrameworkForXcode` e repassa a URL como propriedade
    Gradle. O SDK e a configuração vêm do Xcode. Não precisa de CocoaPods/XcodeGen.
