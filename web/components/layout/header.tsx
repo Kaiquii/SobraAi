@@ -19,8 +19,8 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 
 import { dashboardNavigation } from "@/components/layout/navigation";
 import { Button } from "@/components/ui/button";
@@ -31,8 +31,31 @@ import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import { useFinancialPrivacyStore } from "@/store/useFinancialPrivacyStore";
 import { buildApiAssetUrl } from "@/lib/api";
 import { usePatrimonyStore } from "@/features/patrimony/store/usePatrimonyStore";
+import { PremiumGate } from "@/features/premium/components/PremiumGate";
+import { getPremiumOrigin } from "@/features/premium/utils/premiumNavigation";
 
 const AssistantChatDialog = dynamic(() => import("@/features/assistant/components/AssistantChatView").then((module) => module.AssistantChatDialog));
+
+function AssistantEntry({ manualOpen, onClose }: { manualOpen: boolean; onClose: () => void }) {
+  const pathname = usePathname();
+  const openFromCheckout = useSearchParams().get("assistente") === "1";
+  if (!manualOpen && !openFromCheckout) return null;
+
+  function close() {
+    onClose();
+    if (openFromCheckout) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("assistente");
+      window.history.replaceState(null, "", url);
+    }
+  }
+
+  return (
+    <PremiumGate feature="assistant" origin={getPremiumOrigin(pathname)} onClose={close}>
+      <AssistantChatDialog isOpen onClose={close} />
+    </PremiumGate>
+  );
+}
 
 type HeaderProps = {
   onOpenSidebar: () => void;
@@ -47,6 +70,9 @@ const extraRouteTitles = [
   { href: "/perfil/categorias", label: "Categorias" },
   { href: "/perfil/editar", label: "Editar Perfil" },
   { href: "/patrimonio", label: "Patrimônio" },
+  { href: "/premium/planos", label: "Planos Premium" },
+  { href: "/premium/retorno", label: "Retorno do checkout" },
+  { href: "/premium/minha-assinatura", label: "Minha assinatura" },
 ];
 
 const routeTitles = [...extraRouteTitles, ...dashboardNavigation];
@@ -196,7 +222,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            {pathname === "/inicio" || pathname === "/home" ? <Link aria-label="Abrir patrimônio" href="/patrimonio?origem=inicio" className="hidden h-10 w-10 items-center justify-center rounded-xl text-brand hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex"><Wallet aria-hidden="true" size={24} /></Link> : null}
+            {pathname === "/inicio" || pathname === "/home" ? <Link aria-label="Abrir patrimônio Premium" title="Patrimônio · Premium" href="/patrimonio?origem=inicio" className="relative hidden h-10 w-10 items-center justify-center rounded-xl text-brand hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex"><Wallet aria-hidden="true" size={24} /><Diamond aria-hidden="true" className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" size={10} /></Link> : null}
             <Button
               aria-label="Ir para home"
               className="max-sm:hidden h-11 w-11 shrink-0 rounded-full border-0 bg-transparent shadow-none dark:bg-transparent sm:h-8 sm:w-8"
@@ -220,15 +246,16 @@ export function Header({ onOpenSidebar }: HeaderProps) {
               {valuesHidden ? <EyeOff aria-hidden="true" size={20} /> : <Eye aria-hidden="true" size={20} />}
             </Button> : null}
             <Button
-              aria-label="Abrir assistente com IA"
-              className="h-11 w-11 shrink-0 rounded-full border-0 bg-transparent text-brand shadow-none dark:bg-transparent dark:text-brand sm:h-8 sm:w-8"
+              aria-label="Abrir assistente com IA Premium"
+              className="relative h-11 w-11 shrink-0 rounded-full border-0 bg-transparent text-brand shadow-none dark:bg-transparent dark:text-brand sm:h-8 sm:w-8"
               onClick={() => setIsAssistantDialogOpen(true)}
               size="iconSm"
-              title="Assistente com IA"
+              title="Assistente com IA · Premium"
               type="button"
               variant="secondary"
             >
               <MessageCircle aria-hidden="true" size={16} strokeWidth={2.25} />
+              <Diamond aria-hidden="true" className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" size={9} />
             </Button>
             <ThemeToggle
               className="h-11 w-11 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none dark:bg-transparent sm:h-8 sm:w-8"
@@ -400,10 +427,9 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         isOpen={isPhotoPreviewOpen}
         onClose={() => setIsPhotoPreviewOpen(false)}
       />
-      {isAssistantDialogOpen ? <AssistantChatDialog
-        isOpen={isAssistantDialogOpen}
-        onClose={() => setIsAssistantDialogOpen(false)}
-      /> : null}
+      <Suspense fallback={null}>
+        <AssistantEntry manualOpen={isAssistantDialogOpen} onClose={() => setIsAssistantDialogOpen(false)} />
+      </Suspense>
     </>
   );
 }

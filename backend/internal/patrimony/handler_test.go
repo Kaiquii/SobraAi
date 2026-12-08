@@ -70,7 +70,7 @@ func TestInvalidRequestsNeverReachDatabase(t *testing.T) {
 		t.Run(tc.method+tc.path+tc.body, func(t *testing.T) {
 			r := gin.New()
 			r.Use(func(c *gin.Context) { c.Set("user_id", uint(1)) })
-			RegisterRoutes(r.Group("/"))
+			registerHandlers(r.Group("/patrimony"))
 			w := httptest.NewRecorder()
 			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")

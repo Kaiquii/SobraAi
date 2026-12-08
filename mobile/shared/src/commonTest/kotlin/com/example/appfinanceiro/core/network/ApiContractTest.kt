@@ -29,6 +29,44 @@ class ApiContractTest {
     }
 
     @Test
+    fun premiumUsesTheAuthenticatedServerDecisionForEveryAccessSource() = runTest {
+        for (source in listOf("free", "subscription", "courtesy", "admin")) {
+            val hasAccess = source != "free"
+            withTransport({ request ->
+                assertEquals(HttpMethod.Get, request.method)
+                assertEquals("/base/api/premium/access", request.url.encodedPath)
+                assertEquals("Bearer $token", request.headers[HttpHeaders.Authorization])
+                respond("""{"has_access":$hasAccess,"source":"$source","courtesy_active":false,"subscription":null}""")
+            }) { transport ->
+                val repository = SharedFinanceRepository(KtorFinanceApi(transport))
+                assertEquals(PremiumAccess(hasAccess, source), repository.getPremiumAccess(token))
+            }
+        }
+    }
+
+    @Test
+    fun premiumDenialRequestsRevalidationWithoutRevokingTheSession() = runTest {
+        val denied = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
+            SessionAccessEvents.premiumRequired.first()
+        }
+        val revoked = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
+            SessionAccessEvents.accessRevoked.first()
+        }
+        withTransport({
+            respond("""{"code":"premium_required","error":"Este recurso exige acesso Premium"}""",
+                status = HttpStatusCode.Forbidden)
+        }) { transport ->
+            val failure = assertFailsWith<ApiResponseException> {
+                KtorFinanceApi(transport).getAssistantConversations("Bearer $token")
+            }
+            assertEquals("premium_required", failure.errorCode)
+        }
+        runCurrent()
+        assertTrue(denied.isCompleted)
+        assertFalse(revoked.isCompleted)
+    }
+
+    @Test
     fun benefitsSummarySupportsNewAndLegacyResponsesWithoutRecalculatingTotals() {
         val legacy = FinanceJson.decodeFromString<SummaryResponse>(summary)
         assertEquals(0.0, legacy.va)

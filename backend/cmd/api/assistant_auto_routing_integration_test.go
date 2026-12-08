@@ -112,6 +112,7 @@ func TestIntegrationAssistantAutomaticRouting(t *testing.T) {
 	if err := db.Create(&owner).Error; err != nil {
 		t.Fatal(err)
 	}
+	seedIntegrationCourtesy(t, db, owner.ID)
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
 		"user_id": owner.ID, "role": "user", "exp": time.Now().Add(time.Hour).Unix(),
 	}).SignedString([]byte("automatic-routing-jwt-only"))

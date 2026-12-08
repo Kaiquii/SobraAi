@@ -3,8 +3,9 @@ package com.example.appfinanceiro.feature.relatorios.export
 import com.example.appfinanceiro.core.data.ApiRequestException
 import com.example.appfinanceiro.core.data.NetworkRequestException
 import com.example.appfinanceiro.core.data.SessionExpiredException
+import com.example.appfinanceiro.core.network.SessionAccessEvents
 import com.example.appfinanceiro.core.network.auth.RetrofitClient
-import com.example.appfinanceiro.core.network.parseApiErrorMessage
+import com.example.appfinanceiro.core.network.parseApiErrorDetails
 import java.io.IOException
 import java.net.SocketTimeoutException
 import okhttp3.ResponseBody
@@ -31,12 +32,13 @@ class ReportExportRepository {
             )
 
             if (!response.isSuccessful) {
-                val errorMessage = response.errorBody()?.use { errorBody ->
-                    parseApiErrorMessage(errorBody.string())
+                val details = response.errorBody()?.use { errorBody ->
+                    parseApiErrorDetails(errorBody.string())
                 }
 
                 if (response.code() == 401) throw SessionExpiredException()
-                throw ApiRequestException(response.code(), errorMessage)
+                if (response.code() == 403 && details != null) SessionAccessEvents.reportForbidden(details)
+                throw ApiRequestException(response.code(), details?.message)
             }
 
             val body = response.body()

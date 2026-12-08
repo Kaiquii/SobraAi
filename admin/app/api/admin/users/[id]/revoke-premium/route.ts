@@ -23,6 +23,6 @@ export async function PATCH(
 
     return NextResponse.json(response.data);
   } catch (error) {
-    return backendErrorResponse(error, "Não foi possível remover o perfil Premium.");
+    return backendErrorResponse(error, "Não foi possível revogar a cortesia Premium.");
   }
 }

@@ -107,9 +107,7 @@ class ApiTransport(
                 val details = parseApiErrorDetails(responseText)
                 val message = details.message
                 if (authenticated && status == 401) throw SessionExpiredException()
-                if (authenticated && status == 403 && message?.contains("Acesso revogado", ignoreCase = true) == true) {
-                    SessionAccessEvents.notifyAccessRevoked(message)
-                }
+                if (authenticated && status == 403) SessionAccessEvents.reportForbidden(details)
                 val error = apiErrorFactory(status, message)
                 if (error is ApiResponseException) {
                     error.errorCode = details.code

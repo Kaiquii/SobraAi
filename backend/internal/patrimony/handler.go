@@ -2,6 +2,7 @@ package patrimony
 
 import (
 	"Sobra_Ai_Back-end/internal/database"
+	"Sobra_Ai_Back-end/internal/premium"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -22,7 +23,10 @@ import (
 )
 
 func RegisterRoutes(rg *gin.RouterGroup) {
-	r := rg.Group("/patrimony")
+	registerHandlers(rg.Group("/patrimony", premium.RequireAccess))
+}
+
+func registerHandlers(r *gin.RouterGroup) {
 	r.GET("/", getPatrimony)
 	r.PUT("/fgts", putFGTS)
 	r.DELETE("/fgts", deleteFGTS)

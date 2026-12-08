@@ -85,7 +85,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   <Icon className="h-5 w-5" />
                 </span>
                 <span>
-                  <span className="block font-semibold">{item.label}</span>
+                  <span className="block font-semibold">{item.label}{item.premium ? " · Premium" : ""}</span>
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
                     {item.text}
                   </span>

@@ -230,9 +230,11 @@ func TestIntegrationAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, email := range []string{"owner@example.test", "other@example.test"} {
-		if err := db.Create(&auth.User{Name: "Harness", Email: email, Password: string(password), Role: "user"}).Error; err != nil {
+		user := auth.User{Name: "Harness", Email: email, Password: string(password), Role: "premium"}
+		if err := db.Create(&user).Error; err != nil {
 			t.Fatal(err)
 		}
+		seedIntegrationCourtesy(t, db, user.ID)
 	}
 	server := httptest.NewServer(newRouter())
 	t.Cleanup(server.Close)

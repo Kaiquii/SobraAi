@@ -53,6 +53,7 @@ func TestIntegrationBalancePreferences(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	seedIntegrationCourtesy(t, db, owner.ID)
 	// Replay the actual additive upgrade on a disposable schema 9 containing
 	// existing users. Production migration history is never changed by this test.
 	if err := db.Exec("DROP TABLE user_balance_preferences; DELETE FROM schema_migrations WHERE version = 10").Error; err != nil {

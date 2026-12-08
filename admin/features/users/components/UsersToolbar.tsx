@@ -27,7 +27,7 @@ type UsersToolbarProps = {
 const roleOptions = [
   { label: "Todos os perfis", value: "all" },
   { label: "Usuários", value: "user" },
-  { label: "Premium", value: "premium" },
+  { label: "Cortesia Premium", value: "premium" },
   { label: "Administradores", value: "admin" },
 ] as const;
 

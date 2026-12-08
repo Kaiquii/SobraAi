@@ -72,6 +72,7 @@ func TestIntegrationAssistantModelSettings(t *testing.T) {
 		if err := db.Create(user).Error; err != nil {
 			t.Fatal(err)
 		}
+		seedIntegrationCourtesy(t, db, user.ID)
 	}
 	tokenFor := func(user auth.User) string {
 		t.Helper()

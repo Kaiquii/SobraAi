@@ -13,18 +13,21 @@ import com.example.appfinanceiro.core.network.paymentSourceDisplayName
 import com.example.appfinanceiro.core.network.incomeFor
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,6 +44,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -229,11 +233,11 @@ fun HomeScreen(
                     }
                     FinancialPrivacyButton()
                     IconButton(onClick = onAssistantClick) {
-                        Icon(
-                            imageVector = Icons.Default.Chat,
-                            contentDescription = "Assistente IA",
-                            tint = textColor
-                        )
+                        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.Chat, "Assistente de IA Premium", tint = textColor)
+                            Icon(Icons.Filled.Star, null, Modifier.align(Alignment.TopEnd).size(9.dp),
+                                tint = MaterialTheme.colorScheme.primary)
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor)

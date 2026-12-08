@@ -1,4 +1,5 @@
 import { InstallmentCommitmentsView } from "@/features/reports/components/InstallmentCommitmentsView";
+import { PremiumGate } from "@/features/premium/components/PremiumGate";
 
 type InstallmentCommitmentsPageProps = {
   searchParams: Promise<{
@@ -23,9 +24,11 @@ export default async function CompromissosParceladosPage({
   const params = await searchParams;
 
   return (
-    <InstallmentCommitmentsView
-      initialMonth={parseNumberParam(params.month)}
-      initialYear={parseNumberParam(params.year)}
-    />
+    <PremiumGate feature="installments" origin="installments">
+      <InstallmentCommitmentsView
+        initialMonth={parseNumberParam(params.month)}
+        initialYear={parseNumberParam(params.year)}
+      />
+    </PremiumGate>
   );
 }

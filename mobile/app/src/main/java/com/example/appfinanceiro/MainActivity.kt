@@ -26,10 +26,12 @@ class MainActivity : FragmentActivity() {
         PlayIntegrityProtection.initialize(applicationContext)
         val session = SessionManager(this)
         val auth = AuthRepository()
+        val finance = FinanceRepository()
         native = AndroidNativeFeatures(this)
         controller = AppController(auth::login, session, AndroidBiometrics(this), lifecycleScope,
+            premiumRequest = finance::getPremiumAccess,
             canRevealUnlockedSession = { windowActive })
-        val services = UiServices(session, FinanceRepository(), auth,
+        val services = UiServices(session, finance, auth,
             KtorFinanceFiles(fileClient, ApiConfiguration(BuildConfig.API_BASE_URL)), native, controller, native, BuildConfig.API_BASE_URL,
             installationHint = "Atualize ou instale o app pela Google Play.", updates = AndroidAppUpdates(native), patrimony = AndroidApiClient.patrimony,
             investmentCategories = AndroidApiClient.patrimony)

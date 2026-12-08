@@ -1,6 +1,7 @@
 package br.com.sobraai.ui
 
 import com.example.appfinanceiro.core.data.*
+import com.example.appfinanceiro.core.network.PremiumAccess
 import com.example.appfinanceiro.core.network.SessionAccessEvents
 import com.example.appfinanceiro.core.network.auth.LoginResponse
 import kotlinx.coroutines.*
@@ -27,6 +28,14 @@ data class AppState(
     val startupBiometrics: Boolean = false
 )
 
+internal sealed interface PremiumAccessState {
+    data object Checking : PremiumAccessState
+    data object Unavailable : PremiumAccessState
+    data class Verified(val access: PremiumAccess) : PremiumAccessState
+
+    val isAllowed: Boolean get() = this is Verified && access.hasAccess
+}
+
 /** Scoped to one host instance; credentials never enter a saveable Compose state. */
 class AppController(
     private val loginRequest: suspend (String, String) -> LoginResponse,
@@ -34,11 +43,15 @@ class AppController(
     private val biometrics: BiometricAuthenticator,
     private val scope: CoroutineScope,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    private val premiumRequest: (suspend (String) -> PremiumAccess)? = null,
     private val canRevealUnlockedSession: () -> Boolean = { true }
 ) {
     val biometricKind: BiometricKind get() = biometrics.kind()
     private val mutable = MutableStateFlow(AppState())
     val state = mutable.asStateFlow()
+    private val mutablePremiumAccess = MutableStateFlow<PremiumAccessState>(PremiumAccessState.Checking)
+    internal val premiumAccess = mutablePremiumAccess.asStateFlow()
+    private var premiumOperation: Job? = null
     private var token: String? = null
     private var email = ""
     private var biometricEnabled = false
@@ -58,6 +71,7 @@ class AppController(
 
     init {
         scope.launch { SessionAccessEvents.accessRevoked.collect { logout(it) } }
+        scope.launch { SessionAccessEvents.premiumRequired.collect { refreshPremiumAccess() } }
         restore()
     }
 
@@ -65,6 +79,7 @@ class AppController(
         if (logoutPending) { logout(); return }
         generation++
         operation?.cancel()
+        resetPremiumAccess()
         automaticUnlockPending = false
         lockedScreenReady = false
         unlockResultWhileInactive = null
@@ -78,7 +93,7 @@ class AppController(
                 biometricEnabled = saved.isBiometricEnabledForUser(email)
                 val route = if (token == null) AppRoute.Login else if (biometricEnabled) AppRoute.Locked else AppRoute.Home
                 automaticUnlockPending = route == AppRoute.Locked
-                mutable.value = AppState(route, startupBiometrics = automaticUnlockPending)
+                showRoute(AppState(route, startupBiometrics = automaticUnlockPending))
                 unlockAutomaticallyIfReady()
             } catch (cancel: CancellationException) { throw cancel }
             catch (_: Exception) { mutable.value = AppState(AppRoute.StorageError, message = "Não foi possível acessar a sessão segura. Desbloqueie o aparelho e tente novamente.") }
@@ -89,6 +104,41 @@ class AppController(
     fun attachHome(factory: (String) -> HomePresenter): HomePresenter? {
         if (mutable.value.route != AppRoute.Home) return null
         return home ?: token?.let(factory)?.also { home = it; it.refresh() }
+    }
+
+    private fun showRoute(state: AppState) {
+        mutable.value = state
+        if (state.route == AppRoute.Home) refreshPremiumAccess()
+    }
+
+    internal fun refreshPremiumAccess() {
+        val sessionToken = token ?: return
+        if (mutable.value.route != AppRoute.Home || background || premiumOperation?.isActive == true) return
+        val request = premiumRequest ?: return
+        val version = generation
+        if (mutablePremiumAccess.value == PremiumAccessState.Unavailable) {
+            mutablePremiumAccess.value = PremiumAccessState.Checking
+        }
+        premiumOperation = scope.launch {
+            fun isCurrent() = version == generation && mutable.value.route == AppRoute.Home && !background
+            try {
+                val access = request(sessionToken)
+                currentCoroutineContext().ensureActive()
+                if (isCurrent()) mutablePremiumAccess.value = PremiumAccessState.Verified(access)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: SessionExpiredException) {
+                if (isCurrent()) logout("Sua sessão expirou. Entre novamente.")
+            } catch (_: Exception) {
+                if (isCurrent()) mutablePremiumAccess.value = PremiumAccessState.Unavailable
+            }
+        }
+    }
+
+    private fun resetPremiumAccess() {
+        premiumOperation?.cancel()
+        premiumOperation = null
+        mutablePremiumAccess.value = PremiumAccessState.Checking
     }
 
     fun attachWorkspace(factory: (String, HomePresenter) -> FinanceWorkspace): FinanceWorkspace? {
@@ -210,7 +260,7 @@ class AppController(
         biometricEnabled = enabled
         pending = null
         lockedScreenReady = false
-        mutable.value = AppState(if (enabled && background) AppRoute.Locked else AppRoute.Home)
+        showRoute(AppState(if (enabled && background) AppRoute.Locked else AppRoute.Home))
         automaticUnlockPending = mutable.value.route == AppRoute.Locked
     }
 
@@ -237,7 +287,7 @@ class AppController(
 
     private fun finishUnlock(result: AppState) {
         if (!background && !canRevealUnlockedSession()) unlockResultWhileInactive = result
-        else mutable.value = result
+        else showRoute(result)
     }
 
     fun enterBackground() {
@@ -248,6 +298,8 @@ class AppController(
         } else {
             background = true
             foreground = false
+            premiumOperation?.cancel()
+            premiumOperation = null
         }
     }
 
@@ -257,6 +309,7 @@ class AppController(
         unlockResultWhileInactive = null
         // Hosts call this only for real background, never for the biometric sheet's inactive scene.
         if (biometricEnabled && mutable.value.route == AppRoute.Home) {
+            resetPremiumAccess()
             workspace?.close(); workspace = null
             home?.clear(); home = null
             lockedScreenReady = false
@@ -281,11 +334,12 @@ class AppController(
         if (pendingUnlock != null) {
             if (canRevealUnlockedSession()) {
                 unlockResultWhileInactive = null
-                mutable.value = pendingUnlock
+                showRoute(pendingUnlock)
             }
             return
         }
         unlockAutomaticallyIfReady()
+        if (mutable.value.route == AppRoute.Home) refreshPremiumAccess()
     }
 
     internal fun canKeepStartupLoginVisible(): Boolean {
@@ -314,6 +368,7 @@ class AppController(
         automaticUnlockPending = false
         unlockResultWhileInactive = null
         operation?.cancel()
+        resetPremiumAccess()
         workspace?.close(); workspace = null
         home?.clear(); home = null; pending = null; token = null
         mutable.value = AppState(AppRoute.Loading)

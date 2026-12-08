@@ -3,6 +3,9 @@ package com.example.appfinanceiro.core.network
 import kotlinx.serialization.encodeToString
 
 class KtorFinanceApi(private val transport: ApiTransport) : SharedFinanceApi {
+    override suspend fun getPremiumAccess(token: String): PremiumAccess =
+        transport.request(method = "GET", path = "api/premium/access", authorization = token)
+
     override suspend fun getAppVersion(
         platform: String
     ): AppVersionResponse =

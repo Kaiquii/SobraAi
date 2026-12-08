@@ -11,7 +11,7 @@ type UserActionsProps = {
 };
 
 const baseClassName =
-  "inline-flex shrink-0 items-center justify-center rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900";
+  "inline-flex shrink-0 items-center justify-center rounded-lg border outline-none enabled:cursor-pointer focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:focus-visible:ring-offset-slate-900";
 
 export function UserActions({
   compact = false,
@@ -27,8 +27,8 @@ export function UserActions({
     );
   }
 
-  const isPremium = user.role === "premium";
-  const premiumLabel = isPremium ? "Remover Premium" : "Promover para Premium";
+  const hasCourtesy = user.role === "premium";
+  const premiumLabel = hasCourtesy ? "Revogar cortesia" : "Conceder cortesia";
 
   return (
     <div
@@ -40,14 +40,14 @@ export function UserActions({
         className={cn(
           baseClassName,
           compact ? "size-9" : "min-h-10 px-3 text-sm font-semibold",
-          isPremium
-            ? "border-rose-200 bg-rose-100 text-rose-700 hover:bg-rose-200 focus-visible:ring-rose-500 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300 dark:hover:bg-rose-900"
+          hasCourtesy
+            ? "border-amber-200 bg-amber-100 text-amber-700 hover:bg-amber-200 focus-visible:ring-amber-500 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900"
             : "border-violet-200 bg-violet-100 text-violet-700 hover:bg-violet-200 focus-visible:ring-violet-500 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300 dark:hover:bg-violet-900",
         )}
-        aria-label={`${premiumLabel}: ${user.name}`}
-        title={premiumLabel}
+        aria-label={`${premiumLabel} Premium de ${user.name}`}
+        title={`${premiumLabel} Premium`}
         disabled={disabled}
-        onClick={() => onAction(isPremium ? "revoke-premium" : "promote-premium", user)}
+        onClick={() => onAction(hasCourtesy ? "revoke-premium" : "promote-premium", user)}
       >
         <Crown className="size-4" aria-hidden="true" />
         {!compact && <span className="ml-1.5">{premiumLabel}</span>}

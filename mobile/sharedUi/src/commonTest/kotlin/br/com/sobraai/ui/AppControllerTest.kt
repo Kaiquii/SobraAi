@@ -1,6 +1,7 @@
 package br.com.sobraai.ui
 
 import com.example.appfinanceiro.core.data.*
+import com.example.appfinanceiro.core.network.PremiumAccess
 import com.example.appfinanceiro.core.network.auth.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -28,6 +29,90 @@ private fun response() = LoginResponse("ok", "synthetic-token", UserResponse("Pe
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppControllerTest {
+    @Test fun premiumIsReadAtLoginAndAgainOnForeground() = runTest {
+        val requested = mutableListOf<String>()
+        var next = PremiumAccess(false, "free")
+        val controller = AppController({ _, _ -> response() }, PersistentSessionStore(MemoryPersistence()),
+            FakeBiometrics(), backgroundScope, premiumRequest = { token -> requested.add(token); next })
+        runCurrent()
+        assertTrue(requested.isEmpty())
+        controller.login("pessoa@example.invalid", "synthetic")
+        runCurrent()
+        assertEquals(PremiumAccessState.Verified(next), controller.premiumAccess.value)
+        assertEquals(listOf("synthetic-token"), requested)
+
+        for (source in listOf("subscription", "courtesy", "admin")) {
+            next = PremiumAccess(true, source)
+            controller.enterBackground()
+            controller.enterForeground()
+            runCurrent()
+            assertEquals(AppRoute.Home, controller.state.value.route)
+            assertEquals(PremiumAccessState.Verified(next), controller.premiumAccess.value)
+        }
+        next = PremiumAccess(false, "free")
+        controller.enterBackground()
+        controller.enterForeground()
+        runCurrent()
+        assertEquals(PremiumAccessState.Verified(next), controller.premiumAccess.value)
+        assertEquals(5, requested.size)
+    }
+
+    @Test fun lockedSessionDoesNotCheckPremiumUntilUnlockAndDeduplicatesTheRead() = runTest {
+        val response = CompletableDeferred<PremiumAccess>()
+        var reads = 0
+        val saved = SessionData(token = "synthetic", email = "pessoa@example.invalid",
+            biometricEnabledEmails = setOf("pessoa@example.invalid"))
+        val controller = AppController({ _, _ -> error("must not log in") }, PersistentSessionStore(MemoryPersistence(saved)),
+            FakeBiometrics(true, true), backgroundScope, premiumRequest = { reads++; response.await() })
+        controller.enterForeground()
+        runCurrent()
+        assertEquals(AppRoute.Locked, controller.state.value.route)
+        assertEquals(0, reads)
+        controller.unlock()
+        runCurrent()
+        controller.refreshPremiumAccess()
+        controller.enterForeground()
+        runCurrent()
+        assertEquals(1, reads)
+        response.complete(PremiumAccess(true, "courtesy"))
+        runCurrent()
+        assertTrue(controller.premiumAccess.value.isAllowed)
+    }
+
+    @Test fun latePremiumResponseCannotGrantAccessToAnotherAccount() = runTest {
+        val first = CompletableDeferred<PremiumAccess>()
+        val controller = AppController({ _, _ -> response() },
+            PersistentSessionStore(MemoryPersistence(SessionData(token = "old-token", email = "old@example.invalid"))),
+            FakeBiometrics(), backgroundScope, premiumRequest = { token ->
+                if (token == "old-token") withContext(NonCancellable) { first.await() } else PremiumAccess(false, "free")
+            })
+        runCurrent()
+        controller.logout()
+        runCurrent()
+        controller.login("pessoa@example.invalid", "synthetic")
+        runCurrent()
+        first.complete(PremiumAccess(true, "subscription"))
+        runCurrent()
+        assertEquals(PremiumAccessState.Verified(PremiumAccess(false, "free")), controller.premiumAccess.value)
+        assertEquals(AppRoute.Home, controller.state.value.route)
+    }
+
+    @Test fun failedPremiumReadCanRetryWithoutLoggingOutOrTreatingTheAccountAsFree() = runTest {
+        var fail = true
+        val saved = SessionData(token = "synthetic", email = "pessoa@example.invalid")
+        val controller = AppController({ _, _ -> error("must not log in") }, PersistentSessionStore(MemoryPersistence(saved)),
+            FakeBiometrics(), backgroundScope, premiumRequest = {
+                if (fail) error("network unreachable") else PremiumAccess(true, "subscription")
+            })
+        runCurrent()
+        assertEquals(AppRoute.Home, controller.state.value.route)
+        assertEquals(PremiumAccessState.Unavailable, controller.premiumAccess.value)
+        fail = false
+        controller.refreshPremiumAccess()
+        runCurrent()
+        assertTrue(controller.premiumAccess.value.isAllowed)
+    }
+
     @Test fun offerAndProtectedSessionKeepTheDetectedBiometricSensor() = runTest {
         for (sensor in listOf(BiometricKind.FaceId, BiometricKind.TouchId)) {
             val bio = FakeBiometrics(true, true, sensor)

@@ -65,6 +65,9 @@ internal class PresentationStore {
     private val models = mutableMapOf<String, PresentationModel>()
     @Suppress("UNCHECKED_CAST")
     fun <T : PresentationModel> get(key: String, factory: () -> T): T = models.getOrPut(key, factory) as T
+    fun removeRoute(route: String) {
+        models.keys.filter { it.startsWith("$route/") }.forEach { key -> models.remove(key)?.close() }
+    }
     fun close() { models.values.forEach(PresentationModel::close); models.clear() }
 }
 

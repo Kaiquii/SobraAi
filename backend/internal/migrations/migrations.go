@@ -59,6 +59,9 @@ func init() {
 		{Version: 8, Name: "add_investment_category_cdi", Checksum: "1621a5189f65a3e22865ddee7176df41984c6d9cc18d1e20c46977cf9edff7c0", Up: addInvestmentCategoryCDI},
 		{Version: 9, Name: "add_assistant_model_preferences", Checksum: "243d3038cc85a78afecd8d841bae3a9246c0d49ef92540a44bf6b2d7d1549451", Up: addAssistantModelPreferences},
 		{Version: 10, Name: "add_user_balance_preferences", Checksum: "8f310d0c1fbad8507564d121cd70b17598a66757e2a75866432d31d0af7daa25", Up: addUserBalancePreferences},
+		{Version: 11, Name: "add_premium_access", Checksum: "d4944886ac9552af5ab1582a1ee91d9d36503a0538781248e6ab9a7f108def37", Up: addPremiumAccess},
+		{Version: 12, Name: "add_premium_billing", Checksum: "47d55576d0d5f6d8b0ef3b19078ae4e5d2c29442844209f9189d5c4760fea7d5", Up: addPremiumBilling},
+		{Version: 13, Name: "add_premium_checkout_recovery", Checksum: "7c65fee945d37de728e1fba6dab5f4cb8782e139c769d916b5a3b6310c4e679e", Up: addPremiumCheckoutRecovery},
 	}
 }
 

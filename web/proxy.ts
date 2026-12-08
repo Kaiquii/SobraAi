@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AUTH_TOKEN_COOKIE } from "@/lib/auth-cookie";
+import { parseCheckoutId, premiumLoginHref, premiumReturnHref } from "@/features/premium/utils/premiumNavigation";
 
 const authPublicRoutes = ["/login", "/register", "/forget-password"];
 const alwaysPublicRoutes = ["/politica-de-privacidade"];
@@ -22,11 +23,13 @@ export function proxy(request: NextRequest) {
   }
 
   if (!token && !isAuthPublic) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const checkout = pathname === "/premium/retorno" ? parseCheckoutId(request.nextUrl.searchParams.get("compra")) : null;
+    return NextResponse.redirect(new URL(checkout ? premiumLoginHref(checkout) : "/login", request.url));
   }
 
   if (token && isAuthPublic) {
-    return NextResponse.redirect(new URL("/home", request.url));
+    const checkout = pathname === "/login" ? parseCheckoutId(request.nextUrl.searchParams.get("compra")) : null;
+    return NextResponse.redirect(new URL(checkout ? premiumReturnHref(checkout) : "/home", request.url));
   }
 
   return NextResponse.next();

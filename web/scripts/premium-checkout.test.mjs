@@ -1,0 +1,160 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import test from "node:test";
+import { runInNewContext } from "node:vm";
+
+import ts from "typescript";
+
+const loadDependency = createRequire(import.meta.url);
+
+function loadSource(path, dependencies = {}, globals = {}) {
+  const text = readFileSync(new URL(path, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(text, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  });
+  const exports = {};
+  runInNewContext(outputText, {
+    URL,
+    exports,
+    require: (name) => dependencies[name] ?? loadDependency(name),
+    ...globals,
+  });
+  return exports;
+}
+
+const navigation = loadSource("../features/premium/utils/premiumNavigation.ts");
+
+test("Premium retorna apenas a uma área interna conhecida e reabre o Assistente quando solicitado", () => {
+  assert.equal(navigation.premiumOriginHref("patrimony"), "/patrimonio");
+  assert.equal(navigation.premiumOriginHref("installments"), "/relatorios/compromissos-parcelados");
+  assert.equal(navigation.premiumOriginHref("expenses", true), "/despesas?assistente=1");
+  assert.equal(navigation.getPremiumOrigin("/perfil/editar"), "profile-edit");
+  for (const bad of ["https://outro.example", "//outro.example", "__proto__", "constructor", ["patrimony"]]) {
+    assert.equal(navigation.premiumOriginHref(bad), "/inicio");
+  }
+});
+
+test("checkout só aceita a página HTTPS do Mercado Pago", () => {
+  const correct = "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=fixture";
+  assert.equal(navigation.hostedCheckoutHref(correct), correct);
+  for (const bad of [
+    "http://www.mercadopago.com.br/subscriptions/checkout",
+    "https://www.mercadopago.com.br.example/subscriptions/checkout",
+    "https://www.mercadopago.com.br/outro",
+    "https://usuario@www.mercadopago.com.br/subscriptions/checkout",
+    "javascript:alert(1)",
+  ]) assert.equal(navigation.hostedCheckoutHref(bad), null);
+});
+
+test("proxy preserva somente uma referência de compra válida entre o retorno e o login", () => {
+  const { proxy } = loadSource("../proxy.ts", {
+    "next/server": { NextResponse: { redirect: (url) => url, next: () => null } },
+    "@/lib/auth-cookie": { AUTH_TOKEN_COOKIE: "token" },
+    "@/features/premium/utils/premiumNavigation": navigation,
+  });
+  const request = (path, authenticated) => {
+    const url = new URL(path, "https://app.example.test");
+    return proxy({ url: url.href, nextUrl: url, cookies: { get: () => authenticated ? { value: "fixture" } : undefined } });
+  };
+  const id = "3".repeat(32);
+  assert.equal(request(`/premium/retorno?compra=${id}&status=approved`, false).pathname, "/login");
+  assert.equal(request(`/premium/retorno?compra=${id}&status=approved`, false).search, `?compra=${id}`);
+  assert.equal(request(`/login?compra=${id}&origem=https://outro.example`, true).href, `https://app.example.test/premium/retorno?compra=${id}`);
+  assert.equal(request("/premium/retorno?compra=//outro.example", false).href, "https://app.example.test/login");
+  assert.equal(request("/login", true).href, "https://app.example.test/home");
+});
+
+test("planos gravam a origem na compra pendente antes de continuar ou consultar", async (t) => {
+  const id = "a".repeat(32);
+  const hosted = "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=existing";
+  const checkout = { id, status: "pending", checkout_url: hosted };
+  const findButton = (node, label) => {
+    if (!node || typeof node !== "object") return undefined;
+    if (node.type === "button" && node.props.children === label) return node;
+    const children = node.props?.children;
+    return [children].flat().map((child) => findButton(child, label)).find(Boolean);
+  };
+
+  for (const [label, expected] of [
+    ["Continuar no Mercado Pago", hosted],
+    ["Consultar compra", `/premium/retorno?compra=${id}`],
+  ]) {
+    await t.test(label, async () => {
+      let reply;
+      let navigate;
+      const posted = [];
+      const completed = new Promise((resolve) => { navigate = resolve; });
+      const { premiumApi } = loadSource("../features/premium/api/premiumApi.ts", {
+        "@/lib/api": { apiClient: {
+          post: (url, payload) => {
+            posted.push([url, JSON.stringify(payload)]);
+            return new Promise((resolve) => { reply = resolve; });
+          },
+        } },
+      });
+      const { PremiumPlansView } = loadSource("../features/premium/components/PremiumPlansView.tsx", {
+        "next/link": { default: "a" },
+        react: {
+          useRef: (current) => ({ current }),
+          useState: (initial) => [initial, () => {}],
+        },
+        "lucide-react": { Check: "span", Diamond: "span" },
+        "@/components/layout/page-header": { PageHeader: "header" },
+        "@/components/ui/alert": { Alert: "aside" },
+        "@/components/ui/button": { Button: "button", buttonClassName: () => "" },
+        "@/components/ui/card": { Card: "section" },
+        "@/features/premium/api/premiumApi": { premiumApi },
+        "@/features/premium/hooks/useBillingOverview": {
+          useBillingOverview: () => ({ overview: { available: true, access: { has_access: false }, checkout, plans: [] } }),
+        },
+        "@/features/premium/utils/premiumNavigation": navigation,
+        "@/lib/api-errors": { getApiErrorStatus: () => 0 },
+        "@/lib/auth-cookie": { getBrowserAuthSessionEpoch: () => 1 },
+      }, {
+        window: {
+          navigator: { standalone: true },
+          matchMedia: () => ({ matches: false }),
+          location: { assign: navigate },
+        },
+      });
+
+      const control = findButton(PremiumPlansView({ origin: "expenses", openAssistant: true }), label);
+      assert.ok(control);
+      control.props.onClick();
+      control.props.onClick();
+      assert.deepEqual(posted, [[`/api/premium/checkout/${id}/resume`,
+        JSON.stringify({ origin: "expenses", open_assistant: true, channel: "pwa" })]]);
+      reply({ data: checkout });
+      assert.equal(await completed, expected);
+    });
+  }
+});
+
+test("consulta antiga não substitui o estado confirmado nem contamina outra sessão", async () => {
+  let epoch = 1;
+  const requests = [];
+  const { usePremiumAccessStore } = loadSource("../features/premium/store/usePremiumAccessStore.ts", {
+    "@/features/premium/api/premiumApi": { premiumApi: { getAccess: () => new Promise((resolve) => requests.push(resolve)) } },
+    "@/lib/auth-cookie": { getBrowserAuthSessionEpoch: () => epoch, getBrowserAuthToken: () => "test" },
+  });
+  const { check, accept } = usePremiumAccessStore.getState();
+  const pending = check();
+  assert.equal(check(), pending);
+  const paid = { has_access: true, source: "subscription" };
+  const free = { has_access: false, source: "free" };
+  accept(paid, epoch);
+  requests[0](free);
+  await pending;
+  assert.equal(usePremiumAccessStore.getState().access, paid);
+
+  const firstAccount = check();
+  epoch = 2;
+  const secondAccount = check();
+  requests[2](free);
+  await secondAccount;
+  requests[1](paid);
+  await firstAccount;
+  assert.equal(usePremiumAccessStore.getState().epoch, 2);
+  assert.equal(usePremiumAccessStore.getState().access, free);
+});

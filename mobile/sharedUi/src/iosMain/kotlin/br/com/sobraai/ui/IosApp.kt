@@ -28,6 +28,7 @@ class IosApp(apiBaseUrl: String, sessionService: String) {
     private val biometrics = AppleBiometrics()
     private var sceneActive = false
     private val controller = AppController(auth::login, session, biometrics, scope,
+        premiumRequest = finance::getPremiumAccess,
         canRevealUnlockedSession = { sceneActive && UIApplication.sharedApplication.applicationState == UIApplicationStateActive })
     private val patrimony = SharedPatrimonyRepository(transport)
     private val services = br.com.sobraai.ui.runtime.UiServices(session, finance, auth, files, native, controller,

@@ -120,7 +120,7 @@ export function HomeOverview() {
                       <Icon className="h-6 w-6" />
                     </div>
                     <h3 className="text-xl font-semibold text-slate-950 dark:text-slate-50">
-                      {item.label}
+                      {item.label}{item.premium ? " · Premium" : ""}
                     </h3>
                     <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
                       {item.text}

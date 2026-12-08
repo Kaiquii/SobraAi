@@ -2,12 +2,21 @@ import type {
   AdminUserActionResponse,
   AdminUsersResponse,
   DeleteAdminUserResponse,
+  PremiumAccess,
   UserMetrics,
   UsersListParams,
 } from "@/features/users/types/user";
 import { apiClient } from "@/lib/api";
 
 export const usersApi = {
+  async getPremiumAccess(userId: number, signal: AbortSignal) {
+    const response = await apiClient.get<PremiumAccess>(
+      `/admin/users/${userId}/premium-access`,
+      { signal },
+    );
+    return response.data;
+  },
+
   async getMetrics() {
     const [metricsResponse, premiumUsersResponse] = await Promise.all([
       apiClient.get<Omit<UserMetrics, "premium">>("/admin/users/metrics"),

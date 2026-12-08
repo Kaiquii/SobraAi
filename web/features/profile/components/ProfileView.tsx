@@ -328,7 +328,7 @@ export function ProfileView() {
             />
             <ProfileShortcut
               mobile
-              title="Patrimônio"
+              title="Patrimônio · Premium"
               description="FGTS e investimentos"
               href="/patrimonio?origem=perfil"
               icon={<Wallet aria-hidden="true" size={24} />}
@@ -340,18 +340,20 @@ export function ProfileView() {
               href="/perfil/categorias"
               icon={<Shapes aria-hidden="true" size={24} />}
             />
+            <ProfileShortcut mobile title="Minha assinatura" description="Planos e acesso Premium" href="/premium/minha-assinatura" icon={<Diamond aria-hidden="true" size={24} />} />
           </div>
         </div>
 
         <div className="hidden min-w-0 sm:block">
           <h2 className="text-lg font-semibold">Finanças</h2>
-          <div className="mt-3">
+          <div className="mt-3 grid min-w-0 gap-3">
             <ProfileShortcut
-              title="Patrimônio"
+              title="Patrimônio · Premium"
               description="FGTS e investimentos"
               href="/patrimonio?origem=perfil"
               icon={<Wallet aria-hidden="true" size={24} />}
             />
+            <ProfileShortcut title="Minha assinatura" description="Planos e acesso Premium" href="/premium/minha-assinatura" icon={<Diamond aria-hidden="true" size={24} />} />
           </div>
         </div>
 

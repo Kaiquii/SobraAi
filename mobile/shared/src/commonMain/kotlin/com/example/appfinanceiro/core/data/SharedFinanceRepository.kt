@@ -8,6 +8,8 @@ open class SharedFinanceRepository(private val api: SharedFinanceApi) : HomeData
 
     private fun bearer(token: String): String = "Bearer $token"
 
+    suspend fun getPremiumAccess(token: String): PremiumAccess = api.getPremiumAccess(bearer(token))
+
     private suspend fun <T> authorizedRequest(block: suspend () -> T): T =
         block()
 

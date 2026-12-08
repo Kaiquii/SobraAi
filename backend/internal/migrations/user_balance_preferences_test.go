@@ -19,7 +19,7 @@ func TestUserBalancePreferencesMigrationChecksum(t *testing.T) {
 	t.Fatal("missing user balance preferences migration")
 }
 
-func TestSchemaNineRequiresOnlyUserBalancePreferencesMigration(t *testing.T) {
+func TestSchemaNineAppliesUserBalancePreferencesNext(t *testing.T) {
 	applied := make(map[int64]AppliedMigration)
 	for _, migration := range sortedRegistry() {
 		if migration.Version <= 9 {
@@ -32,7 +32,7 @@ func TestSchemaNineRequiresOnlyUserBalancePreferencesMigration(t *testing.T) {
 		t.Fatal(err)
 	}
 	pending := pendingMigrations(applied)
-	if len(pending) != 1 || pending[0].Version != 10 || pending[0].Name != "add_user_balance_preferences" {
-		t.Fatalf("schema nine upgrade must apply only the new preference table: %+v", pending)
+	if len(pending) == 0 || pending[0].Version != 10 || pending[0].Name != "add_user_balance_preferences" {
+		t.Fatalf("schema nine upgrade must apply the preference table first: %+v", pending)
 	}
 }

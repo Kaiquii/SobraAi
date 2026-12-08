@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Receipt
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
@@ -143,6 +144,7 @@ fun StandardBottomBar(
                         selectedIndex = itemSelecionado,
                         icon = Icons.Default.PieChart,
                         label = "Relatórios",
+                        premium = true,
                         unselectedColor = unselectedColor,
                         selectedIndicatorColor = selectedIndicatorColor,
                         onClick = onItemClick
@@ -209,6 +211,7 @@ private fun RowScope.BottomBarItem(
     selectedIndex: Int,
     icon: ImageVector,
     label: String,
+    premium: Boolean = false,
     unselectedColor: Color,
     selectedIndicatorColor: Color,
     onClick: (Int) -> Unit
@@ -245,10 +248,14 @@ private fun RowScope.BottomBarItem(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                contentDescription = if (premium) "$label Premium" else label,
                 tint = itemColor,
                 modifier = Modifier.size(23.dp)
             )
+            if (premium) {
+                Icon(Icons.Filled.Star, null, Modifier.align(Alignment.TopEnd).padding(end = 4.dp).size(9.dp),
+                    tint = MaterialTheme.colorScheme.primary)
+            }
         }
 
         Spacer(modifier = Modifier.height(2.dp))

@@ -19,6 +19,24 @@ export type AdminUsersResponse = {
   users: AdminUser[];
 };
 
+export type PremiumAccess = {
+  has_access: boolean;
+  source: "admin" | "courtesy" | "subscription" | "free";
+  courtesy_active: boolean;
+  subscription: {
+    plan: "monthly" | "yearly";
+    provider: string;
+    status: string;
+    paid_from: string | null;
+    paid_until: string | null;
+  } | null;
+};
+
+export type PremiumDetailsState =
+  | { userId: number; status: "loading" }
+  | { userId: number; status: "loaded"; access: PremiumAccess }
+  | { userId: number; status: "error"; message: string };
+
 export type UserMetrics = {
   active: number;
   admins: number;
@@ -39,6 +57,7 @@ export type AdminUserActionResponse = {
   user: Omit<AdminUser, "avatar_url" | "last_active_at"> & {
     avatar_url?: string;
     last_active_at?: string;
+    premium_access?: PremiumAccess;
   };
 };
 

@@ -37,6 +37,8 @@ Este projeto deve manter uma arquitetura simples, previsivel e facil de evoluir.
 
 ## Features
 
+- `features/premium` concentra o catálogo consultado na API, o envio ao checkout hospedado e a consulta do estado após o retorno. A área Premium só monta o consumidor depois de validar o acesso. Volta ao app, troca de sessão e cancelamento seguem os [fluxos Web/PWA](premium-web.md).
+
 - As preferências de VA/VR no saldo pertencem a `features/incomes`, com transporte,
   estado em memória isolado por sessão e controles em Rendas. O resumo observa a
   revisão dessa configuração e usa valor e flags do mesmo snapshot do servidor;

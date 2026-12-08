@@ -40,6 +40,7 @@ Na base `sharedUi/src/commonMain/kotlin/com/example/appfinanceiro/`:
 | Fluxo | Fontes |
 | --- | --- |
 | Login/cadastro/recuperação | `feature/login/`, `feature/register/`, `core/data/AuthViewModel.kt`; sessão e bloqueio em `br/com/sobraai/ui/AppController.kt` |
+| Acesso Premium | `AppController.kt` consulta o acesso da sessão ao entrar e retomar. `SharedApplication.kt` protege a navegação e `PremiumAreaNotice.kt` apresenta o aviso comum. [Fluxo e validação](premium.md) |
 | Apresentação de autenticação | `feature/login/components/AuthPage.kt`, `AuthComponents.kt` e `AuthCodeField.kt`: shell com marca/retorno/áreas seguras/rolagem, campos/ações comuns e código do cadastro em um campo editável com seis células visuais. Recuperação continua em duas etapas |
 | Visão mensal | `feature/home/HomeScreen.kt`, `HomeViewModel.kt`, resumo e diálogos em `feature/home/components/` |
 | Despesas | `feature/despesas/DespesasScreen.kt`, `DespesasViewModel.kt`, filtros, detalhes, pagamento e adiantamentos |

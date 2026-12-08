@@ -14,6 +14,8 @@ import {
   UserRoleBadge,
   UserStatusBadge,
 } from "@/features/users/components/UserBadges";
+import { UserPremiumDetails } from "@/features/users/components/UserPremiumDetails";
+import { useUsersStore } from "@/features/users/store/useUsersStore";
 import type { AdminUser } from "@/features/users/types/user";
 import {
   formatUserBlockedAt,
@@ -23,20 +25,25 @@ import {
 type UserDetailsModalProps = {
   isOpen: boolean;
   onClose: () => void;
+  onRetryPremium: () => void;
   user: AdminUser;
 };
 
 export function UserDetailsModal({
   isOpen,
   onClose,
+  onRetryPremium,
   user,
 }: UserDetailsModalProps) {
+  const premiumDetails = useUsersStore((state) =>
+    state.premiumDetails?.userId === user.id ? state.premiumDetails : null,
+  );
   const avatarSource = user.avatar_url?.trim();
   const roleLabel =
     user.role === "admin"
       ? "Administrador"
       : user.role === "premium"
-        ? "Premium"
+        ? "Cortesia Premium"
         : "Usuário";
   const accessLabel = user.access_blocked ? "Acesso revogado" : "Acesso liberado";
   const AccessIcon = user.access_blocked ? LockKeyhole : ShieldCheck;
@@ -166,11 +173,12 @@ export function UserDetailsModal({
           <p className="mt-0.5 text-xs leading-5 text-slate-600 dark:text-slate-400">
             {user.access_blocked
               ? `Revogado em ${formatUserBlockedAt(user.access_blocked_at)}.`
-              : "Esta conta pode entrar e utilizar as áreas protegidas do painel."}
+              : "Esta conta pode entrar no SobraAí."}
           </p>
         </div>
       </div>
 
+      <UserPremiumDetails details={premiumDetails} onRetry={onRetryPremium} />
     </Modal>
   );
 }

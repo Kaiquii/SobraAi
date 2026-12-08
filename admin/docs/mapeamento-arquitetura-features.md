@@ -121,10 +121,14 @@ No desktop, erros de atualização da lista aparecem no espaço reservado ao rod
 
 - listagem paginada no servidor com limite responsivo, busca global por nome ou e-mail e filtros globais de perfil e acesso;
 - busca e filtros locais sobre a página carregada, com indicadores globais separados;
-- indicadores globais de total, ativos, bloqueados e administradores, complementados pela contagem Premium filtrada no backend;
+- indicadores globais de total, ativos, bloqueados e administradores, complementados pela contagem de contas com cortesia Premium filtrada no backend;
 - modais de consulta e confirmação;
 - revogação, liberação e exclusão;
 - visualização de avatar.
+
+O modal de detalhes consulta o acesso Premium da conta selecionada pelo BFF autenticado. Ele mostra a origem e o status do acesso e, quando houver assinatura, o plano, o status da cobrança, o canal e o fim do período pago. A consulta é cancelada ao fechar ou trocar a conta. O filtro de perfil e o indicador **Cortesias** representam o papel legado da cortesia. O modal mostra também o acesso por assinatura.
+
+As ações **Conceder cortesia** e **Revogar cortesia** reutilizam a confirmação do painel. A revogação preserva o período pago vigente, e o painel usa a resposta do backend para informar quando o acesso continua pela assinatura. O histórico de concessões e revogações fica no backend. [Contrato do Premium](../../backend/docs/premium-access.md)
 
 ### `features/app-versions`
 

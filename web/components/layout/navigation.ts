@@ -22,6 +22,7 @@ export const dashboardNavigation = [
     href: "/relatorios",
     icon: BarChart3,
     label: "Relatórios",
+    premium: true,
     text: "Analise resultados.",
   },
   {

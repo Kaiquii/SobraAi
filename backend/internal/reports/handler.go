@@ -5,6 +5,7 @@ import (
 	"Sobra_Ai_Back-end/internal/database"
 	"Sobra_Ai_Back-end/internal/expenses"
 	"Sobra_Ai_Back-end/internal/incomes"
+	"Sobra_Ai_Back-end/internal/premium"
 	"Sobra_Ai_Back-end/internal/users"
 	"fmt"
 	"math"
@@ -19,14 +20,16 @@ import (
 
 func RegisterRoutes(rg *gin.RouterGroup) {
 	reportsGroup := rg.Group("/reports")
+	// The Home screen uses this report for its free monthly summary.
+	reportsGroup.GET("/summary", getMonthlySummary)
+	exclusive := reportsGroup.Group("", premium.RequireAccess)
 	{
-		reportsGroup.GET("/summary", getMonthlySummary)
-		reportsGroup.GET("/categories", getCategorySummary)
-		reportsGroup.GET("/chart", getChartData)
-		reportsGroup.GET("/yearly-summary", getYearlySummary)
-		reportsGroup.GET("/installment-commitments", getInstallmentCommitments)
-		reportsGroup.GET("/month-comparison", getMonthComparison)
-		reportsGroup.GET("/export", exportReport)
+		exclusive.GET("/categories", getCategorySummary)
+		exclusive.GET("/chart", getChartData)
+		exclusive.GET("/yearly-summary", getYearlySummary)
+		exclusive.GET("/installment-commitments", getInstallmentCommitments)
+		exclusive.GET("/month-comparison", getMonthComparison)
+		exclusive.GET("/export", exportReport)
 	}
 }
 

@@ -18,7 +18,7 @@ export function UserRoleBadge({ role }: UserRoleBadgeProps) {
         ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
         : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300";
   const label =
-    role === "admin" ? "Administrador" : role === "premium" ? "Premium" : "Usuário";
+    role === "admin" ? "Administrador" : role === "premium" ? "Cortesia" : "Usuário";
 
   return (
     <span

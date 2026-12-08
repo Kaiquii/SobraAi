@@ -1,0 +1,104 @@
+"use client";
+
+import Link from "next/link";
+import { useRef, useState } from "react";
+
+import { PageHeader } from "@/components/layout/page-header";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonClassName } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { premiumApi } from "@/features/premium/api/premiumApi";
+import { useBillingOverview } from "@/features/premium/hooks/useBillingOverview";
+import { usePremiumAccessStore } from "@/features/premium/store/usePremiumAccessStore";
+import { hostedCheckoutHref, premiumPlansHref, premiumReturnHref } from "@/features/premium/utils/premiumNavigation";
+import { getBrowserAuthSessionEpoch } from "@/lib/auth-cookie";
+
+const accessLabels = { free: "Gratuito", courtesy: "Cortesia permanente", admin: "Administrador", subscription: "Assinatura" };
+const subscriptionLabels = new Map([
+  ["active", "Ativa"], ["pending", "Aguardando pagamento"], ["paused", "Pausada"],
+  ["canceled", "Renovação cancelada"], ["rejected", "Pagamento recusado"], ["past_due", "Pagamento em atraso"],
+  ["refunded", "Pagamento estornado"], ["charged_back", "Pagamento em contestação"], ["disputed", "Pagamento em contestação"],
+]);
+
+export function PremiumSubscriptionView() {
+  const { overview, error, refresh } = useBillingOverview();
+  const busy = useRef(false);
+  const [confirming, setConfirming] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [actionError, setActionError] = useState(false);
+  const [canceled, setCanceled] = useState(false);
+  const access = overview?.access;
+  const subscription = access?.subscription;
+  const checkout = overview?.checkout;
+  const canCancel = overview?.available && checkout && ["active", "pending", "paused"].includes(checkout.status);
+  const resume = checkout?.status === "pending" && overview?.available ? hostedCheckoutHref(checkout.checkout_url) : null;
+
+  async function cancelRenewal() {
+    if (busy.current || !canCancel) return;
+    busy.current = true;
+    setSubmitting(true);
+    setActionError(false);
+    const epoch = getBrowserAuthSessionEpoch();
+    try {
+      const result = await premiumApi.cancelCheckout(checkout.id);
+      if (epoch !== getBrowserAuthSessionEpoch()) return;
+      usePremiumAccessStore.getState().accept(result.access, epoch);
+      setCanceled(true);
+      setConfirming(false);
+      refresh();
+    } catch {
+      if (epoch === getBrowserAuthSessionEpoch()) setActionError(true);
+    } finally {
+      busy.current = false;
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto grid max-w-3xl gap-4">
+      <PageHeader title="Minha assinatura" backHref="/perfil" />
+      {error ? <Alert variant="error" className="flex flex-wrap items-center justify-between gap-2">Não foi possível consultar sua assinatura.<Button variant="secondary" onClick={refresh}>Tentar novamente</Button></Alert> : null}
+      {!overview && !error ? <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Consultando sua assinatura…</p> : null}
+      {canceled ? <Alert variant="success">Recorrência cancelada. Períodos já pagos continuam válidos.</Alert> : null}
+      {access ? (
+        <Card className="grid gap-4 p-5 sm:p-6">
+          <div>
+            <h2 className="font-semibold">Acesso atual</h2>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{accessLabels[access.source]}</p>
+          </div>
+          {subscription ? <dl className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-800">
+            <div><dt className="text-slate-600 dark:text-slate-300">Plano</dt><dd className="font-semibold">{subscription.plan === "monthly" ? "Mensal" : "Anual"}</dd></div>
+            <div><dt className="text-slate-600 dark:text-slate-300">Status</dt><dd className="font-semibold">{subscriptionLabels.get(subscription.status) ?? subscription.status}</dd></div>
+            <div><dt className="text-slate-600 dark:text-slate-300">Canal de cobrança</dt><dd className="font-semibold">{subscription.provider === "mercado_pago" ? "Mercado Pago" : subscription.provider}</dd></div>
+            <div><dt className="text-slate-600 dark:text-slate-300">Fim do período pago</dt><dd className="font-semibold">{subscription.paid_until ? (
+              <time dateTime={subscription.paid_until}>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(subscription.paid_until))}</time>
+            ) : "Sem período pago"}</dd></div>
+          </dl> : <p className="text-sm text-slate-600 dark:text-slate-300">Você ainda não tem uma assinatura nesta conta.</p>}
+
+          {checkout?.status === "creating" ? <Alert>O Mercado Pago ainda está confirmando a criação do checkout.</Alert> : null}
+          {checkout && !overview?.available ? <Alert>O gerenciamento da assinatura está temporariamente indisponível.</Alert> : null}
+          <div className="flex flex-wrap gap-2">
+            {checkout && ["creating", "pending"].includes(checkout.status) ? <Link className={buttonClassName({ variant: "secondary" })} href={premiumReturnHref(checkout.id)}>Consultar compra</Link> : null}
+            {resume ? <a className={buttonClassName({})} href={resume}>Continuar no Mercado Pago</a> : null}
+            {canCancel ? <Button variant="secondary" onClick={() => { setActionError(false); setConfirming(true); }}>{checkout.status === "pending" ? "Cancelar compra" : "Cancelar renovação"}</Button> : null}
+            {!access.has_access ? <Link className={buttonClassName({ variant: "secondary" })} href={premiumPlansHref("profile")}>Ver planos</Link> : null}
+          </div>
+        </Card>
+      ) : null}
+      <ConfirmationDialog
+        nativeModal
+        isOpen={confirming}
+        isSubmitting={submitting}
+        title="Cancelar no Mercado Pago?"
+        description="A renovação será encerrada. Se houver um período já pago, você mantém o acesso Premium até o fim desse período."
+        confirmLabel="Confirmar cancelamento"
+        cancelLabel="Manter assinatura"
+        onConfirm={() => void cancelRenewal()}
+        onClose={() => setConfirming(false)}
+      >
+        {actionError ? <Alert variant="error">Não foi possível confirmar o cancelamento. Confira sua conexão e tente novamente.</Alert> : null}
+      </ConfirmationDialog>
+    </div>
+  );
+}

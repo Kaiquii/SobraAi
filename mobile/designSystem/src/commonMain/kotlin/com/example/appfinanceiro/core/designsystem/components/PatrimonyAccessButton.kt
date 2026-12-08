@@ -1,10 +1,12 @@
 package com.example.appfinanceiro.core.designsystem.components
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -23,7 +25,8 @@ fun PatrimonyAccessButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
         shape = RoundedCornerShape(16.dp), color = PrimaryBlue, contentColor = Color.White,
         shadowElevation = 4.dp) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(Icons.Default.AccountBalanceWallet, "Abrir patrimônio", Modifier.size(24.dp))
+            Icon(Icons.Default.AccountBalanceWallet, "Abrir patrimônio Premium", Modifier.size(24.dp))
+            Icon(Icons.Default.Star, null, Modifier.align(Alignment.TopEnd).padding(4.dp).size(9.dp))
         }
     }
 }

@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"Sobra_Ai_Back-end/internal/database"
+	"Sobra_Ai_Back-end/internal/premium"
 	"context"
 	"encoding/json"
 	"log"
@@ -14,7 +15,7 @@ import (
 )
 
 func RegisterRoutes(rg *gin.RouterGroup) {
-	assistantGroup := rg.Group("/assistant")
+	assistantGroup := rg.Group("/assistant", premium.RequireAccess)
 	{
 		assistantGroup.POST("/chat", chat)
 		assistantGroup.GET("/conversations", listConversations)

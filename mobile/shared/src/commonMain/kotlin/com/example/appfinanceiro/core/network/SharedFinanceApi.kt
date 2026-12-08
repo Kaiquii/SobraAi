@@ -1,6 +1,8 @@
 package com.example.appfinanceiro.core.network
 
 interface SharedFinanceApi {
+    suspend fun getPremiumAccess(token: String): PremiumAccess
+
     suspend fun getAppVersion(
         platform: String = "android"
     ): AppVersionResponse

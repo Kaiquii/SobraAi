@@ -65,6 +65,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import br.com.sobraai.ui.runtime.LocalUiServices
 import br.com.sobraai.ui.biometricIcon
+import br.com.sobraai.ui.PremiumAccessState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,12 +138,14 @@ fun PerfilScreen(
         }
     }
 
-    val isAdmin = userRole.equals("admin", ignoreCase = true)
-    val isPremium = userRole.equals("premium", ignoreCase = true)
-    val roleLabel = when (userRole.lowercase()) {
-        "admin" -> "Administrador"
-        "premium" -> "Premium"
-        "user" -> "Usuário"
+    val premiumState by context.controller.premiumAccess.collectAsState()
+    val verifiedAccess = (premiumState as? PremiumAccessState.Verified)?.access
+    val isAdmin = verifiedAccess?.let { it.source == "admin" } ?: userRole.equals("admin", ignoreCase = true)
+    val isPremium = !isAdmin && (verifiedAccess?.hasAccess ?: userRole.equals("premium", ignoreCase = true))
+    val roleLabel = when {
+        isAdmin -> "Administrador"
+        isPremium -> "Premium"
+        userRole.lowercase() in listOf("user", "premium", "admin") -> "Usuário"
         else -> userRole.ifBlank { "Usuário" }
     }
     val adminRoleColor = Color(0xFFFF9800)
@@ -460,7 +463,7 @@ fun PerfilScreen(
                 icon = Icons.Default.AccountBalanceWallet,
                 iconColor = PrimaryBlue,
                 title = "Patrimônio",
-                subtitle = "FGTS e investimentos",
+                subtitle = "FGTS e investimentos · Premium",
                 onClick = onPatrimonyClick
             )
 

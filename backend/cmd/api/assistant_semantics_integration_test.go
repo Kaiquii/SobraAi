@@ -205,6 +205,7 @@ func TestIntegrationAssistantFinancialSemantics(t *testing.T) {
 		if err := db.Create(user).Error; err != nil {
 			t.Fatal(err)
 		}
+		seedIntegrationCourtesy(t, db, user.ID)
 	}
 	seedCategory := func(userID uint, name string) categories.Category {
 		t.Helper()

@@ -10,7 +10,7 @@ import {
   UserX,
   UsersRound,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -69,28 +69,28 @@ function getConfirmationCopy(selected: SelectedAction) {
 
   if (action === "promote-premium") {
     return {
-      confirmLabel: "Promover para Premium",
+      confirmLabel: "Conceder cortesia",
       contextDetail:
-        "O perfil ficará identificado como Premium e terá acesso a recursos exclusivos do SobraAi.",
-      contextLabel: "A conta receberá o perfil Premium",
-      description: `Promover ${userName} para Premium?`,
-      eyebrow: "Gestão de perfil",
+        "A cortesia libera os recursos Premium sem vencimento e pode coexistir com uma assinatura.",
+      contextLabel: "Cortesia permanente",
+      description: `Conceder acesso Premium por cortesia à conta de ${userName}?`,
+      eyebrow: "Acesso Premium",
       icon: Crown,
-      title: `Promover ${userName}?`,
+      title: "Conceder cortesia Premium?",
       tone: "success" as const,
     };
   }
 
   if (action === "revoke-premium") {
     return {
-      confirmLabel: "Remover Premium",
+      confirmLabel: "Revogar cortesia",
       contextDetail:
-        "A conta voltará ao perfil comum e continuará com o mesmo status de acesso.",
-      contextLabel: "O perfil Premium será removido",
-      description: `Remover o perfil Premium de ${userName}?`,
-      eyebrow: "Gestão de perfil",
+        "Se houver uma assinatura com período pago vigente, o acesso Premium continua até o fim desse período.",
+      contextLabel: "A assinatura da conta é preservada",
+      description: `Revogar a cortesia Premium da conta de ${userName}?`,
+      eyebrow: "Acesso Premium",
       icon: Crown,
-      title: `Remover Premium de ${userName}?`,
+      title: "Revogar cortesia Premium?",
       tone: "warning" as const,
     };
   }
@@ -139,6 +139,7 @@ export function UsersView() {
   const changePage = useUsersStore((state) => state.changePage);
   const changeSort = useUsersStore((state) => state.changeSort);
   const clearFeedback = useUsersStore((state) => state.clearFeedback);
+  const clearPremiumDetails = useUsersStore((state) => state.clearPremiumDetails);
   const deleteUser = useUsersStore((state) => state.deleteUser);
   const error = useUsersStore((state) => state.error);
   const filters = useUsersStore((state) => state.filters);
@@ -147,6 +148,7 @@ export function UsersView() {
   const isLoading = useUsersStore((state) => state.isLoading);
   const isLoadingMetrics = useUsersStore((state) => state.isLoadingMetrics);
   const limit = useUsersStore((state) => state.limit);
+  const loadPremiumDetails = useUsersStore((state) => state.loadPremiumDetails);
   const loadUserMetrics = useUsersStore((state) => state.loadUserMetrics);
   const loadUsers = useUsersStore((state) => state.loadUsers);
   const metrics = useUsersStore((state) => state.metrics);
@@ -177,8 +179,11 @@ export function UsersView() {
   useEffect(() => {
     void Promise.all([loadUsers(), loadUserMetrics()]);
 
-    return clearFeedback;
-  }, [clearFeedback, loadUserMetrics, loadUsers]);
+    return () => {
+      clearFeedback();
+      clearPremiumDetails();
+    };
+  }, [clearFeedback, clearPremiumDetails, loadUserMetrics, loadUsers]);
 
   useEffect(() => {
     const search = debouncedSearch.trim();
@@ -192,6 +197,16 @@ export function UsersView() {
   const isInitialLoading = !hasLoaded && isLoading;
   const isMetricsLoading = !hasLoadedMetrics || isLoadingMetrics;
   const hasStaleUsers = Boolean(error && users.length > 0);
+
+  const closeDetails = useCallback(() => {
+    setDetailsUser(null);
+    clearPremiumDetails();
+  }, [clearPremiumDetails]);
+
+  function viewUser(user: AdminUser) {
+    setDetailsUser(user);
+    void loadPremiumDetails(user.id);
+  }
 
   function refreshUsers() {
     clearFeedback();
@@ -269,10 +284,10 @@ export function UsersView() {
         />
         <MetricCard
           compact
-          description="Contas com perfil Premium"
+          description="Contas com cortesia Premium"
           icon={Crown}
           isLoading={isMetricsLoading}
-          label="Premium"
+          label="Cortesias"
           tone="amber"
           value={metrics?.premium ?? "—"}
         />
@@ -364,7 +379,7 @@ export function UsersView() {
             onAction={(action, user) => setSelectedAction({ action, user })}
             onPreviewAvatar={setAvatarPreview}
             onSortChange={changeSort}
-            onViewUser={setDetailsUser}
+            onViewUser={viewUser}
           />
         )}
       </div>
@@ -431,7 +446,8 @@ export function UsersView() {
         <UserDetailsModal
           isOpen
           user={detailsUser}
-          onClose={() => setDetailsUser(null)}
+          onClose={closeDetails}
+          onRetryPremium={() => void loadPremiumDetails(detailsUser.id)}
         />
       )}
     </section>

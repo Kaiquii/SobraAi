@@ -107,9 +107,9 @@ internal suspend fun readLimited(response: HttpResponse, maximum: Int): ByteArra
 private suspend fun checkResponse(response: HttpResponse, authenticated: Boolean = true) {
     if (response.status.value in 200..299) return
     if (authenticated && response.status.value == 401) throw SessionExpiredException()
-    val message = parseApiErrorMessage(readLimited(response, 1024 * 1024).decodeToString())
-    if (authenticated && response.status.value == 403 && message?.contains("Acesso revogado", true) == true) SessionAccessEvents.notifyAccessRevoked(message)
-    throw ApiResponseException(response.status.value, message)
+    val details = parseApiErrorDetails(readLimited(response, 1024 * 1024).decodeToString())
+    if (authenticated && response.status.value == 403) SessionAccessEvents.reportForbidden(details)
+    throw ApiResponseException(response.status.value, details.message, details.code, details.retryAfterSeconds)
 }
 private suspend fun <T> safely(block: suspend () -> T): T = try { block() }
 catch (cancel: CancellationException) { throw cancel }

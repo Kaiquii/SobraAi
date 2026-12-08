@@ -10,6 +10,7 @@ import (
 	"Sobra_Ai_Back-end/internal/incomes"
 	"Sobra_Ai_Back-end/internal/migrations"
 	"Sobra_Ai_Back-end/internal/patrimony"
+	"Sobra_Ai_Back-end/internal/premium"
 	"Sobra_Ai_Back-end/internal/reports"
 	"Sobra_Ai_Back-end/internal/uploads"
 	"Sobra_Ai_Back-end/internal/users"
@@ -76,6 +77,7 @@ func newRouter() *gin.Engine {
 	{
 		auth.RegisterRoutes(api)
 		appversion.RegisterRoutes(api)
+		premium.RegisterWebhook(api)
 
 		protected := api.Group("/")
 		protected.Use(auth.AuthMiddleware())
@@ -87,6 +89,7 @@ func newRouter() *gin.Engine {
 			users.RegisterRoutes(protected)
 			patrimony.RegisterRoutes(protected)
 			assistant.RegisterRoutes(protected)
+			premium.RegisterRoutes(protected)
 		}
 	}
 

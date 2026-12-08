@@ -90,21 +90,55 @@ private fun SignedInScreens(services: UiServices) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var parent by rememberSaveable { mutableStateOf(Screen.Home.name) }
     var expenseId by rememberSaveable { mutableIntStateOf(0) }
-    fun tab(index: Int) { screen = listOf(Screen.Home, Screen.Expenses, Screen.Reports, Screen.Profile)[index].name }
-    fun open(destination: Screen) { parent = screen; screen = destination.name }
+    var pendingPremium by rememberSaveable { mutableStateOf<String?>(null) }
+    val access by services.controller.premiumAccess.collectAsState()
+    val selected = Screen.valueOf(screen)
+    val visible = visibleScreen(selected, Screen.valueOf(parent), access)
+    val notice = if (access.isAllowed) null else {
+        pendingPremium?.let { Screen.valueOf(it) }?.premiumArea ?: selected.premiumArea
+    }
+
+    fun show(destination: Screen, isTab: Boolean) {
+        if (!isTab) parent = screen
+        screen = destination.name
+    }
+    fun navigate(destination: Screen, isTab: Boolean) {
+        if (destination.premiumArea != null && !access.isAllowed) {
+            pendingPremium = destination.name
+            services.controller.refreshPremiumAccess()
+        } else {
+            show(destination, isTab)
+        }
+    }
+    fun tab(index: Int) = navigate(listOf(Screen.Home, Screen.Expenses, Screen.Reports, Screen.Profile)[index], isTab = true)
+    fun open(destination: Screen) = navigate(destination, isTab = false)
     fun back() { screen = parent }
     fun add() = open(Screen.NewExpense)
     fun expired() = services.controller.logout("Sua sessão expirou. Entre novamente.")
+    LaunchedEffect(access.isAllowed, pendingPremium) {
+        if (!access.isAllowed) return@LaunchedEffect
+        val destination = pendingPremium?.let { Screen.valueOf(it) } ?: return@LaunchedEffect
+        pendingPremium = null
+        show(destination, isTab = destination == Screen.Reports)
+    }
     val models = remember(services) { PresentationStore() }
     DisposableEffect(models) { onDispose { models.close() } }
     PlatformBackHandler(screen != Screen.Home.name) {
         if (Screen.valueOf(screen) in listOf(Screen.Expenses, Screen.Reports, Screen.Profile)) tab(0) else back()
     }
     val savedScreens = rememberSaveableStateHolder()
-    savedScreens.SaveableStateProvider(screen) {
-      CompositionLocalProvider(LocalPresentationStore provides models, LocalPresentationRoute provides screen) {
-      key(screen, expenseId) {
-        when (Screen.valueOf(screen)) {
+    LaunchedEffect(access) {
+        if (access is PremiumAccessState.Verified && !access.isAllowed) {
+            Screen.entries.filter { it.premiumArea != null }.forEach { protected ->
+                models.removeRoute(protected.name)
+                savedScreens.removeState(protected.name)
+            }
+        }
+    }
+    savedScreens.SaveableStateProvider(visible.name) {
+      CompositionLocalProvider(LocalPresentationStore provides models, LocalPresentationRoute provides visible.name) {
+      key(visible, expenseId) {
+        when (visible) {
             Screen.Home -> HomeScreen(::tab, ::add, { open(Screen.Assistant) }, ::expired,
                 onPatrimonyClick = { open(Screen.Patrimony) })
             Screen.Expenses -> DespesasScreen(::tab, ::add, { id -> expenseId = id; open(Screen.EditExpense) }, ::expired)
@@ -124,6 +158,12 @@ private fun SignedInScreens(services: UiServices) {
         }
       }
       }
+    }
+    notice?.let { area ->
+        PremiumAreaNotice(area, access, onDismiss = {
+            pendingPremium = null
+            if (visible != selected) screen = visible.name
+        }, onRetry = services.controller::refreshPremiumAccess)
     }
 }
 

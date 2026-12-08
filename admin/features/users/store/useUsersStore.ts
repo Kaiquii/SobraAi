@@ -7,6 +7,8 @@ import { usersApi } from "@/features/users/api/usersApi";
 import type {
   AdminUser,
   AdminUserAction,
+  AdminUserActionResponse,
+  PremiumDetailsState,
   UserMetrics,
   UsersListFilters,
 } from "@/features/users/types/user";
@@ -32,6 +34,7 @@ type UsersState = {
   changePage: (page: number) => void;
   changeSort: (sort: UserSort) => void;
   clearFeedback: () => void;
+  clearPremiumDetails: () => void;
   deleteUser: (userId: number) => Promise<boolean>;
   error: string | null;
   filters: UsersListFilters;
@@ -41,6 +44,7 @@ type UsersState = {
   isLoadingMetrics: boolean;
   lastUpdatedAt: string | null;
   limit: number;
+  loadPremiumDetails: (userId: number) => Promise<void>;
   loadUserMetrics: () => Promise<void>;
   loadUsers: (
     page?: number,
@@ -52,6 +56,7 @@ type UsersState = {
   page: number;
   pagination: Pagination | null;
   pendingAction: PendingUserAction | null;
+  premiumDetails: PremiumDetailsState | null;
   promotePremium: (userId: number) => Promise<boolean>;
   restoreAccess: (userId: number) => Promise<boolean>;
   revokeAccess: (userId: number) => Promise<boolean>;
@@ -80,10 +85,10 @@ function getActionErrorMessage(error: unknown, action: AdminUserAction) {
 
   const fallback = {
     delete: "Não foi possível excluir o usuário.",
-    "promote-premium": "Não foi possível promover o usuário para Premium.",
+    "promote-premium": "Não foi possível conceder a cortesia Premium.",
     restore: "Não foi possível liberar o acesso.",
     revoke: "Não foi possível revogar o acesso.",
-    "revoke-premium": "Não foi possível remover o perfil Premium.",
+    "revoke-premium": "Não foi possível revogar a cortesia Premium.",
   }[action];
 
   return getApiErrorMessage(error, fallback);
@@ -91,6 +96,13 @@ function getActionErrorMessage(error: unknown, action: AdminUserAction) {
 
 export const useUsersStore = create<UsersState>((set, get) => {
   let latestListRequest = 0;
+  let premiumDetailsRequest: AbortController | undefined;
+
+  function updateRoleAfterCourtesyAction(user: AdminUserActionResponse["user"]) {
+    set(({ users }) => ({
+      users: users.map((row) => row.id === user.id ? { ...row, role: user.role } : row),
+    }));
+  }
 
   async function runAction(
     action: AdminUserAction,
@@ -141,11 +153,39 @@ export const useUsersStore = create<UsersState>((set, get) => {
     page: DEFAULT_PAGE,
     pagination: null,
     pendingAction: null,
+    premiumDetails: null,
     sort: "",
     successMessage: null,
     users: [],
 
     clearFeedback: () => set({ actionError: null, successMessage: null }),
+
+    clearPremiumDetails: () => {
+      premiumDetailsRequest?.abort();
+      premiumDetailsRequest = undefined;
+      set({ premiumDetails: null });
+    },
+
+    loadPremiumDetails: async (userId) => {
+      premiumDetailsRequest?.abort();
+      const request = new AbortController();
+      premiumDetailsRequest = request;
+      set({ premiumDetails: { userId, status: "loading" } });
+
+      try {
+        const access = await usersApi.getPremiumAccess(userId, request.signal);
+        if (request.signal.aborted) return;
+        set({ premiumDetails: { userId, status: "loaded", access } });
+      } catch (error) {
+        if (request.signal.aborted) return;
+        await clearSessionIfUnauthorized(error);
+        if (request.signal.aborted) return;
+        const message = getApiErrorMessage(error, "Não foi possível consultar o acesso Premium.");
+        set({ premiumDetails: { userId, status: "error", message } });
+      } finally {
+        if (premiumDetailsRequest === request) premiumDetailsRequest = undefined;
+      }
+    },
 
     changeFilters: (filters) => {
       const current = get().filters;
@@ -295,14 +335,19 @@ export const useUsersStore = create<UsersState>((set, get) => {
 
     promotePremium: (userId) =>
       runAction("promote-premium", userId, async () => {
-        const response = await usersApi.promotePremium(userId);
-        return response.message;
+        const { user } = await usersApi.promotePremium(userId);
+        updateRoleAfterCourtesyAction(user);
+        return "Cortesia Premium concedida.";
       }),
 
     revokePremium: (userId) =>
       runAction("revoke-premium", userId, async () => {
-        const response = await usersApi.revokePremium(userId);
-        return response.message;
+        const { user } = await usersApi.revokePremium(userId);
+        updateRoleAfterCourtesyAction(user);
+        if (user.premium_access?.source === "subscription") {
+          return "Cortesia revogada. O acesso Premium continua pela assinatura.";
+        }
+        return "Cortesia Premium revogada.";
       }),
 
     deleteUser: (userId) =>

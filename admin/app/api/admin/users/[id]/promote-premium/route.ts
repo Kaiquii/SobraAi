@@ -23,6 +23,6 @@ export async function PATCH(
 
     return NextResponse.json(response.data);
   } catch (error) {
-    return backendErrorResponse(error, "Não foi possível promover o usuário para Premium.");
+    return backendErrorResponse(error, "Não foi possível conceder a cortesia Premium.");
   }
 }
