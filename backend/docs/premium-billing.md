@@ -5,9 +5,36 @@ O catálogo do backend oferece o Premium mensal por R$ 14,90 a cada mês e o anu
 ## Configuração
 
 1. Aplique as migrations pendentes pelo [procedimento do backend](../README.md#como-atualizar-a-api-com-migration-na-vm). A versão 12 acrescenta as tentativas e as faturas. A versão 13 registra o e-mail usado para conciliar a tentativa até que ela seja vinculada ao provedor ou abandonada. Faça backup antes da migração e coordene a reversão com um binário que reconheça a versão 13 ou com a restauração pré-migração, considerando novas gravações e cobranças.
-2. Configure `MERCADO_PAGO_ACCESS_TOKEN`, `MERCADO_PAGO_WEBHOOK_SECRET` e `PREMIUM_WEB_ORIGIN` no backend. A origem é o domínio HTTPS do frontend, sem caminho, consulta ou fragmento. Use credenciais e webhooks do mesmo ambiente. O checkout fica indisponível quando a configuração está incompleta.
+2. Configure `MERCADO_PAGO_ACCESS_TOKEN`, `MERCADO_PAGO_WEBHOOK_SECRET` e `PREMIUM_WEB_ORIGIN` no backend. A origem é o domínio HTTPS do frontend, sem caminho, consulta ou fragmento. O [Compose de exemplo](../docker-compose.example.yml) repassa essas três variáveis ao contêiner da API. O checkout fica indisponível quando a configuração está incompleta.
 3. Na aplicação de Assinaturas do Mercado Pago, aponte o webhook para `/api/premium/webhooks/mercado-pago` da API. Selecione **Planos e assinaturas** e **Pagamentos**. A API de assinaturas retorna o checkout hospedado. A compra é criada com o e-mail da conta SobraAí. [Assinaturas com pagamento pendente](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/integration-configuration/subscription-no-associated-plan/pending-payments) · [Tópicos e assinatura de webhooks](https://www.mercadopago.com.br/developers/pt/docs/checkout-api-payments/additional-content/your-integrations/notifications/webhooks)
-4. Use o ambiente de testes do provedor e o domínio HTTPS de homologação para conferir os dois ciclos, o retorno à conta correta, o cancelamento, a renovação, a recusa e o estorno. Confira a tarifação efetiva da conta e o custo da IA antes de publicar.
+4. Para homologar o fluxo de assinatura sem plano associado com status pendente, crie contas de teste de vendedor e comprador. O Mercado Pago orienta usar o Access Token da seção **Credenciais de produção** da aplicação criada na **conta de teste do vendedor**. Use o segredo do webhook dessa aplicação e a origem HTTPS da Web de homologação, com a API e o banco isolados. Crie a conta SobraAí de teste com o e-mail da conta de teste do comprador, pois a API usa esse endereço para criar a assinatura. Abra o checkout com a conta de teste do comprador no Mercado Pago e use os dados de pagamento de teste. [Roteiro de testes de Assinaturas do Mercado Pago](https://www.mercadopago.com.br/developers/pt/news/2023/11/16/Questions-on-how-to-test-your-integration--)
+5. Confira os dois ciclos, o retorno à conta correta, o cancelamento, a renovação, a recusa e o estorno. Verifique a tarifação efetiva da conta e o custo da IA antes de publicar.
+
+O Mercado Pago exige que vendedor e comprador estejam no mesmo ambiente. Para uma compra de homologação, use no cadastro do SobraAí o e-mail exato da conta de comprador de teste. O nome de usuário exibido na lista de contas de teste serve para o login no Mercado Pago. A tentativa usando um e-mail de conta real e credencial de vendedor de teste foi recusada na criação da assinatura.
+
+## Homologação local com retorno HTTPS
+
+O [Compose de homologação](../docker-compose.homologacao.yml) cria um PostgreSQL próprio, aplica as migrações antes de iniciar a API e captura os códigos de cadastro no Mailpit. A API fica em `127.0.0.1:18080` e a caixa de e-mail em `http://127.0.0.1:18025`. O projeto Docker e os volumes são exclusivos da homologação. O cadastro usa dados de teste e o ambiente tem proteção anti-bot desativada.
+
+1. Reserve origens HTTPS distintas para a Web e a API. Encaminhe a origem da Web para `127.0.0.1:13000` e a origem da API para `127.0.0.1:18080`. Restrinja o acesso às equipes de teste e deixe o caminho do webhook acessível ao Mercado Pago. Mantenha o Mailpit no acesso local.
+2. Em `backend/`, crie o arquivo ignorado `.env.homologacao` com `HOMOLOGACAO_JWT_SECRET` (gere um valor exclusivo). A API pode subir com o checkout desabilitado enquanto você configura o webhook. Para subir a API de homologação, execute:
+
+   ```powershell
+   docker compose --env-file .env.homologacao -f docker-compose.homologacao.yml up --build -d
+   ```
+
+3. A partir de `web/`, configure a origem HTTPS da API em `NEXT_PUBLIC_API_BASE_URL`, sem acrescentar `/api`. Para os formulários de cadastro, use o sitekey de teste em `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Instale as dependências, gere o build com essas variáveis no processo e inicie a Web na porta 13000. [Chaves de teste do Turnstile](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)
+
+   ```powershell
+   $env:NEXT_PUBLIC_API_BASE_URL = "https://api-homologacao.example.com"
+   $env:NEXT_PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
+   npm ci
+   npm run build
+   npm start -- --hostname 127.0.0.1 --port 13000
+   ```
+
+4. Aponte o webhook da aplicação de teste para a origem HTTPS da API e o caminho da etapa 3 da configuração acima. Em `.env.homologacao`, preencha `HOMOLOGACAO_MERCADO_PAGO_ACCESS_TOKEN` (da aplicação do vendedor de teste), `HOMOLOGACAO_MERCADO_PAGO_WEBHOOK_SECRET` (da mesma aplicação) e `HOMOLOGACAO_WEB_ORIGIN` (a origem HTTPS da Web). Reaplique o Compose para atualizar a API com essas três variáveis.
+5. Abra a Web pelo domínio HTTPS, crie a conta SobraAí com o e-mail do comprador de teste e copie o OTP da caixa local. Antes de avançar para renovação e cancelamento, confira se o primeiro pagamento gera um webhook aceito, libera o Premium na conta certa e reabre a origem da compra.
 
 ## Confirmação e acesso
 

@@ -1,0 +1,72 @@
+name: sobraai-premium-homologacao
+
+x-backend: &backend
+  build: .
+  image: sobraai-api:premium-homologacao
+
+x-database-url: &database-url postgres://homologacao:homologacao@db:5432/sobraai_homologacao?sslmode=disable
+
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: homologacao
+      POSTGRES_PASSWORD: homologacao
+      POSTGRES_DB: sobraai_homologacao
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "homologacao", "-d", "sobraai_homologacao"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: ["./migrate", "up"]
+    environment:
+      DB_DSN: *database-url
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    # Go net/smtp only permits plaintext SMTP authentication on loopback.
+    network_mode: service:mailpit
+    environment:
+      DB_DSN: *database-url
+      JWT_SECRET: ${HOMOLOGACAO_JWT_SECRET:?Defina HOMOLOGACAO_JWT_SECRET}
+      GIN_MODE: release
+      PORT: "8080"
+      UPLOADS_DIR: /root/uploads
+      BOT_PROTECTION_MODE: disabled
+      EMAIL_PROVIDER: smtp
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      SMTP_EMAIL: sobraai-homologacao@example.test
+      SMTP_PASSWORD: homologacao
+      MERCADO_PAGO_ACCESS_TOKEN: ${HOMOLOGACAO_MERCADO_PAGO_ACCESS_TOKEN:-}
+      MERCADO_PAGO_WEBHOOK_SECRET: ${HOMOLOGACAO_MERCADO_PAGO_WEBHOOK_SECRET:-}
+      PREMIUM_WEB_ORIGIN: ${HOMOLOGACAO_WEB_ORIGIN:-}
+    volumes:
+      - uploads:/root/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    environment:
+      MP_SMTP_BIND_ADDR: "127.0.0.1:1025"
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
+    ports:
+      - "127.0.0.1:18080:8080"
+      - "127.0.0.1:18025:8025"
+
+volumes:
+  postgres:
+  uploads:
