@@ -24,6 +24,17 @@ function loadSource(path, dependencies = {}, globals = {}) {
 }
 
 const navigation = loadSource("../features/premium/utils/premiumNavigation.ts");
+const { getProfileAccessBadge } = loadSource("../features/profile/utils/profileAccessBadge.ts");
+
+test("selo do perfil acompanha o acesso confirmado da conta", () => {
+  for (const source of ["subscription", "courtesy"]) {
+    assert.equal(getProfileAccessBadge("user", { source, has_access: true }).label, "Premium");
+  }
+  assert.equal(getProfileAccessBadge("premium", { source: "free", has_access: false }).label, "Usuário");
+  assert.equal(getProfileAccessBadge("premium", null).label, "Usuário");
+  assert.equal(getProfileAccessBadge("user", { source: "admin", has_access: true }).label, "Administrador");
+  assert.equal(getProfileAccessBadge("admin", null).label, "Administrador");
+});
 
 test("Premium retorna apenas a uma área interna conhecida e reabre o Assistente quando solicitado", () => {
   assert.equal(navigation.premiumOriginHref("patrimony"), "/patrimonio");

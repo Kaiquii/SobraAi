@@ -32,7 +32,9 @@ import { useFinancialPrivacyStore } from "@/store/useFinancialPrivacyStore";
 import { buildApiAssetUrl } from "@/lib/api";
 import { usePatrimonyStore } from "@/features/patrimony/store/usePatrimonyStore";
 import { PremiumGate } from "@/features/premium/components/PremiumGate";
+import type { PremiumAccess } from "@/features/premium/types/premium";
 import { getPremiumOrigin } from "@/features/premium/utils/premiumNavigation";
+import { getProfileAccessBadge } from "@/features/profile/utils/profileAccessBadge";
 
 const AssistantChatDialog = dynamic(() => import("@/features/assistant/components/AssistantChatView").then((module) => module.AssistantChatDialog));
 
@@ -59,6 +61,7 @@ function AssistantEntry({ manualOpen, onClose }: { manualOpen: boolean; onClose:
 
 type HeaderProps = {
   onOpenSidebar: () => void;
+  premiumAccess: PremiumAccess | null;
   showPremiumIndicator: boolean;
 };
 
@@ -86,7 +89,7 @@ function getCurrentPageTitle(pathname: string) {
   return match?.label ?? "SobraAi";
 }
 
-export function Header({ onOpenSidebar, showPremiumIndicator }: HeaderProps) {
+export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: HeaderProps) {
   const valuesHidden = useFinancialPrivacyStore((state) => state.valuesHidden);
   const patrimonyLoading = usePatrimonyStore((state) => state.loading && state.data !== null);
   const toggleValues = useFinancialPrivacyStore((state) => state.toggle);
@@ -108,15 +111,10 @@ export function Header({ onOpenSidebar, showPremiumIndicator }: HeaderProps) {
   );
   const userName = user?.name ?? "Usuário";
   const userEmail = user?.email ?? "E-mail não informado.";
-  const isAdmin = user?.role === "admin";
-  const isPremium = user?.role === "premium";
-  const userRoleLabel = isAdmin
-    ? "Administrador"
-    : isPremium
-      ? "Premium"
-    : user?.role === "user"
-      ? "Usuário"
-      : user?.role || "Perfil não informado";
+  const badge = getProfileAccessBadge(user?.role, premiumAccess);
+  const isAdmin = badge.kind === "admin";
+  const isPremium = badge.kind === "premium";
+  const userRoleLabel = user?.role || premiumAccess ? badge.label : "Perfil não informado";
 
   useEffect(() => {
     if (!profileEmail) {

@@ -26,6 +26,7 @@ import { buttonClassName, Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { ProfilePhotoPreviewDialog } from "@/components/ui/profile-photo-preview-dialog";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { getProfileAccessBadge, type ProfileBadgeKind } from "@/features/profile/utils/profileAccessBadge";
 import { buildApiAssetUrl } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -33,27 +34,24 @@ function getInitial(name: string | undefined) {
   return name?.trim().charAt(0).toUpperCase() ?? "";
 }
 
-function getRoleInfo(role: string | undefined) {
-  if (role === "admin") {
+function getBadgeAppearance(kind: ProfileBadgeKind) {
+  if (kind === "admin") {
     return {
       className: "bg-orange-50 text-orange-700 dark:bg-orange-950/40 dark:text-orange-300",
       icon: <Star aria-hidden="true" size={15} strokeWidth={2.25} />,
-      label: "Administrador",
     };
   }
 
-  if (role === "premium") {
+  if (kind === "premium") {
     return {
       className: "bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300",
       icon: <Diamond aria-hidden="true" size={15} strokeWidth={2.25} />,
-      label: "Premium",
     };
   }
 
   return {
     className: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
     icon: <UserRound aria-hidden="true" size={15} strokeWidth={2.25} />,
-    label: "Usuário",
   };
 }
 
@@ -120,7 +118,7 @@ function ProfileShortcut({ description, href, icon, title, mobile = false, showP
 }
 
 export function ProfileView() {
-  const { showPremiumIndicator } = usePremiumAccess();
+  const { access, showPremiumIndicator } = usePremiumAccess();
   const [isDeletePhotoDialogOpen, setIsDeletePhotoDialogOpen] = useState(false);
   const [isPhotoBusy, setIsPhotoBusy] = useState(false);
   const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
@@ -135,7 +133,8 @@ export function ProfileView() {
   const user = useAuthStore((state) => state.user);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
-  const roleInfo = getRoleInfo(user?.role);
+  const badge = getProfileAccessBadge(user?.role, access);
+  const badgeAppearance = getBadgeAppearance(badge.kind);
   const avatarUrl = buildApiAssetUrl(user?.avatar_url, user?.avatar_cache_key);
   const profileEmail = user?.email;
 
@@ -259,11 +258,11 @@ export function ProfileView() {
                 <span
                   className={cn(
                     "mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold sm:mt-3 sm:px-3 sm:py-1",
-                    roleInfo.className,
+                    badgeAppearance.className,
                   )}
                 >
-                  <span className="shrink-0">{roleInfo.icon}</span>
-                  <span className="truncate">{roleInfo.label}</span>
+                  <span className="shrink-0">{badgeAppearance.icon}</span>
+                  <span className="truncate">{badge.label}</span>
                 </span>
 
                 <input
