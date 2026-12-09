@@ -33,24 +33,27 @@ import { buildApiAssetUrl } from "@/lib/api";
 import { usePatrimonyStore } from "@/features/patrimony/store/usePatrimonyStore";
 import { PremiumGate } from "@/features/premium/components/PremiumGate";
 import type { PremiumAccess } from "@/features/premium/types/premium";
-import { getPremiumOrigin } from "@/features/premium/utils/premiumNavigation";
+import { getPremiumOrigin, premiumOriginHref } from "@/features/premium/utils/premiumNavigation";
 import { getProfileAccessBadge } from "@/features/profile/utils/profileAccessBadge";
 
 const AssistantChatDialog = dynamic(() => import("@/features/assistant/components/AssistantChatView").then((module) => module.AssistantChatDialog));
 
-function AssistantEntry({ manualOpen, onClose }: { manualOpen: boolean; onClose: () => void }) {
+function AssistantEntry({ isOpen, setOpen }: { isOpen: boolean; setOpen: (open: boolean) => void }) {
   const pathname = usePathname();
-  const openFromCheckout = useSearchParams().get("assistente") === "1";
-  if (!manualOpen && !openFromCheckout) return null;
+  const search = useSearchParams();
+  const openFromCheckout = pathname !== "/premium/planos" && search.get("assistente") === "1";
 
-  function close() {
-    onClose();
-    if (openFromCheckout) {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("assistente");
-      window.history.replaceState(null, "", url);
-    }
-  }
+  useEffect(() => {
+    if (!openFromCheckout) return;
+    // Consume the return marker before the dialog adds its own history entry.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("assistente");
+    window.history.replaceState(null, "", url);
+    setOpen(true);
+  }, [openFromCheckout, setOpen]);
+
+  if (!isOpen) return null;
+  const close = () => setOpen(false);
 
   return (
     <PremiumGate feature="assistant" origin={getPremiumOrigin(pathname)} onClose={close}>
@@ -157,6 +160,19 @@ export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: H
     router.replace("/login");
   }
 
+  function handleMobileBack() {
+    if (pathname === "/premium/planos") {
+      const params = new URLSearchParams(window.location.search);
+      router.push(premiumOriginHref(params.get("origem"), params.get("assistente") === "1"));
+      return;
+    }
+    if (pathname.startsWith("/perfil/") || pathname === "/salario" || pathname === "/premium/minha-assinatura") {
+      router.push("/perfil");
+      return;
+    }
+    router.push(pathname.startsWith("/relatorios/") ? "/relatorios" : "/inicio");
+  }
+
   const patrimonyMobileHeader = pathname === "/patrimonio" ? <header className="sticky top-0 z-30 bg-slate-100 px-3 pt-[env(safe-area-inset-top)] text-slate-950 dark:bg-slate-950 dark:text-slate-50 sm:hidden">
     <div className="mx-auto flex min-h-14 max-w-3xl items-center gap-3">
       <Button aria-label="Voltar" size="iconLg" variant="ghost" onClick={() => router.replace(new URLSearchParams(window.location.search).get("origem") === "perfil" ? "/perfil" : "/inicio")}><ArrowLeft aria-hidden="true" size={24} /></Button>
@@ -203,7 +219,7 @@ export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: H
             </Button>
 
             {pathname !== "/home" && pathname !== "/inicio" ? (
-              <Button aria-label="Voltar" variant="ghost" size="icon" className="shrink-0 sm:hidden" onClick={() => router.push(pathname.startsWith("/perfil/") || pathname === "/salario" ? "/perfil" : pathname.startsWith("/relatorios/") ? "/relatorios" : "/inicio")}>
+              <Button aria-label="Voltar" variant="ghost" size="icon" className="shrink-0 sm:hidden" onClick={handleMobileBack}>
                 <ArrowLeft aria-hidden="true" size={22} />
               </Button>
             ) : null}
@@ -432,7 +448,7 @@ export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: H
         onClose={() => setIsPhotoPreviewOpen(false)}
       />
       <Suspense fallback={null}>
-        <AssistantEntry manualOpen={isAssistantDialogOpen} onClose={() => setIsAssistantDialogOpen(false)} />
+        <AssistantEntry isOpen={isAssistantDialogOpen} setOpen={setIsAssistantDialogOpen} />
       </Suspense>
     </>
   );

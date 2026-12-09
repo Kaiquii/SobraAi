@@ -28,6 +28,7 @@ export function PremiumGate({ feature, origin, children, onClose }: {
   if (access?.has_access) return children;
 
   const { title, description } = features[feature];
+  const plansHref = premiumPlansHref(origin, feature === "assistant");
   const content = error ? (
     <div className="grid gap-3">
       <Alert variant="error">Não foi possível consultar o acesso Premium.</Alert>
@@ -36,9 +37,12 @@ export function PremiumGate({ feature, origin, children, onClose }: {
   ) : access ? (
     <div className="grid gap-4">
       <p className="text-sm text-slate-600 dark:text-slate-300">{description}</p>
-      <Link className={buttonClassName({ className: "justify-self-start" })} href={premiumPlansHref(origin, feature === "assistant")} onClick={onClose}>
-        Ver planos Premium
-      </Link>
+      {onClose ? (
+        // Replace the modal's history entry so its dismissal cannot undo this navigation.
+        <Button className="justify-self-start" onClick={() => window.location.replace(plansHref)}>Ver planos Premium</Button>
+      ) : (
+        <Link className={buttonClassName({ className: "justify-self-start" })} href={plansHref}>Ver planos Premium</Link>
+      )}
     </div>
   ) : (
     <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Consultando acesso Premium…</p>
