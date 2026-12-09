@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Diamond, LockKeyhole } from "lucide-react";
+import { ArrowRight, LockKeyhole } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -9,6 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { premiumApi } from "@/features/premium/api/premiumApi";
+import { PremiumBenefits } from "@/features/premium/components/PremiumBenefits";
 import { useBillingOverview } from "@/features/premium/hooks/useBillingOverview";
 import type { CheckoutAttempt, PremiumPlanId } from "@/features/premium/types/premium";
 import { hostedCheckoutHref, premiumOriginHref, premiumReturnHref, type PremiumOrigin } from "@/features/premium/utils/premiumNavigation";
@@ -17,7 +18,6 @@ import { getBrowserAuthSessionEpoch } from "@/lib/auth-cookie";
 import { formatMoney } from "@/lib/formatters";
 import { cn } from "@/lib/utils";
 
-const benefits = ["Relatórios e exportações", "Projeção de compromissos parcelados", "Patrimônio, FGTS e investimentos", "Assistente de IA"];
 const planNames: Record<PremiumPlanId, string> = { monthly: "Mensal", yearly: "Anual" };
 
 function checkoutChannel() {
@@ -152,14 +152,7 @@ export function PremiumPlansView({ origin, openAssistant }: { origin: PremiumOri
 
       {canPurchase && overview?.plans.length === 0 ? <Alert>Nenhum plano está disponível no momento.</Alert> : null}
 
-      {!hasAccess ? (
-        <Card className="grid gap-3 p-5 sm:p-6">
-          <h2 className="flex items-center gap-2 font-semibold"><Diamond aria-hidden="true" className="text-violet-600 dark:text-violet-300" size={19} />Incluído nos dois planos</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
-            {benefits.map((benefit) => <li key={benefit} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300"><Check aria-hidden="true" className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" size={15} />{benefit}</li>)}
-          </ul>
-        </Card>
-      ) : null}
+      {overview && !hasAccess ? <PremiumBenefits /> : null}
 
       <Link className={buttonClassName({ className: "justify-self-start", variant: "secondary" })} href="/premium/minha-assinatura">Minha assinatura</Link>
     </div>

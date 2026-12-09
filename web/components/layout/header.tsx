@@ -35,6 +35,7 @@ import { PremiumGate } from "@/features/premium/components/PremiumGate";
 import type { PremiumAccess } from "@/features/premium/types/premium";
 import { getPremiumOrigin, premiumOriginHref } from "@/features/premium/utils/premiumNavigation";
 import { getProfileAccessBadge } from "@/features/profile/utils/profileAccessBadge";
+import { cn } from "@/lib/utils";
 
 const AssistantChatDialog = dynamic(() => import("@/features/assistant/components/AssistantChatView").then((module) => module.AssistantChatDialog));
 
@@ -109,6 +110,7 @@ export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: H
   const avatarUrl = buildApiAssetUrl(user?.avatar_url, user?.avatar_cache_key);
   const profileEmail = user?.email;
   const currentPageTitle = getCurrentPageTitle(pathname);
+  const isSubscriptionPage = pathname === "/premium/minha-assinatura";
   const showFinancialPrivacy = ["/inicio", "/despesas", "/relatorios", "/salario", "/patrimonio"].some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
@@ -225,7 +227,7 @@ export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: H
             ) : null}
 
             <div className="min-w-0">
-              <h1 className="line-clamp-2 text-base font-bold leading-tight text-slate-950 dark:text-slate-50 sm:text-lg">
+              <h1 className={cn("line-clamp-2 text-base font-bold leading-tight text-slate-950 dark:text-slate-50 sm:text-lg", isSubscriptionPage && "max-sm:text-[22px]")}>
                 {currentPageTitle}
               </h1>
               {currentPageTitle !== "SobraAi" ? (
@@ -267,7 +269,7 @@ export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: H
             </Button> : null}
             <Button
               aria-label={showPremiumIndicator ? "Abrir assistente com IA, recurso Premium" : "Abrir assistente com IA"}
-              className="relative h-11 w-11 shrink-0 rounded-full border-0 bg-transparent text-brand shadow-none dark:bg-transparent dark:text-brand sm:h-8 sm:w-8"
+              className={cn("relative h-11 w-11 shrink-0 rounded-full border-0 bg-transparent text-brand shadow-none dark:bg-transparent dark:text-brand sm:h-8 sm:w-8", isSubscriptionPage && "max-sm:hidden")}
               onClick={() => setIsAssistantDialogOpen(true)}
               size="iconSm"
               title="Assistente com IA"
@@ -278,7 +280,7 @@ export function Header({ onOpenSidebar, premiumAccess, showPremiumIndicator }: H
               {showPremiumIndicator ? <Diamond aria-hidden="true" className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" size={9} /> : null}
             </Button>
             <ThemeToggle
-              className="h-11 w-11 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none dark:bg-transparent sm:h-8 sm:w-8"
+              className={cn("h-11 w-11 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none dark:bg-transparent sm:h-8 sm:w-8", isSubscriptionPage && "max-sm:hidden")}
               iconSize={16}
             />
             <div className="relative hidden sm:block" ref={userMenuRef}>

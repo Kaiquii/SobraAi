@@ -9,6 +9,8 @@ deve detectar regressões no código comum e nos adaptadores das duas plataforma
 aprovação apenas Android/JVM não comprova funcionamento iOS. A política do
 projeto está em [rules.md](../rules.md) e [AGENTS.md](../AGENTS.md).
 
+O Android é a referência para a Web mobile e o PWA. Em mudanças de interface, compare a tela Web correspondente conforme a [regra de paridade do monorepo](../../docs/paridade-web-mobile.md). Registre as exceções aprovadas e o que depende de conferência visual em aparelho.
+
 Os grupos abaixo usam o Gradle Wrapper. `harnessVerify` é a verificação local
 padrão e não inicia emuladores/simuladores, instala apps ou publica releases.
 
@@ -18,8 +20,8 @@ para Android, `iosArm64` e `iosSimulatorArm64`. Os testes JVM continuam em `:app
 não executados no Windows. Compartilhar os componentes não dispensa a comparação
 visual em Android/iPhone conduzida pelo usuário.
 
-`verifySharedPresentation` faz parte de `harnessVerify`: exige as 15 telas únicas
-em commonMain, proíbe telas/ViewModels e apresentação Compose nos hosts (exceto
+`verifySharedPresentation` faz parte de `harnessVerify`: exige uma implementação comum
+para cada tela registrada, proíbe telas/ViewModels e apresentação Compose nos hosts (exceto
 os hooks nativos de voltar/aparência de janela), exige o diálogo de atualização
 comum e verifica que Android/iOS
 abrem `SobraAiApp(services)`. A guarda estrutural não substitui a comparação visual.

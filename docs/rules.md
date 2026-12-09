@@ -19,6 +19,10 @@ Mantenha novas regras e outros documentos Markdown globais em `docs/`. Na raiz f
 | Backend | [Comandos do harness](../backend/.agents/commands.md) e [checklist de revisão](../backend/.agents/review-checklist.md) para implementação e validação |
 | Mobile | [Mapa do projeto](../mobile/docs/ai-project-map.md), [fluxo de trabalho](../mobile/docs/ai-workflow.md) e [harness de testes](../mobile/docs/test-harness.md) para Android e iOS |
 
+## Paridade do Android com a Web mobile
+
+Use o Android como referência visual e de interação para a Web mobile e o PWA. Preserve as diferenças já aprovadas, como login e paleta. Os critérios da [paridade Android e Web mobile](paridade-web-mobile.md) fazem parte do contexto obrigatório dos dois projetos.
+
 ## Ajustes de backend antes do frontend
 
 Quando uma tarefa de Web, Admin ou Mobile depender de uma mudança nos dados, no comportamento ou no contrato da API, implemente e valide a mudança correspondente no backend antes de integrar o frontend. Carregue as regras dos projetos envolvidos e preserve a compatibilidade com os demais consumidores.

@@ -45,6 +45,19 @@ class ApiContractTest {
     }
 
     @Test
+    fun premiumAccessCanShowASubscriptionWithoutChangingItsSourceOrEntitlement() = runTest {
+        val subscription = PremiumSubscription("yearly", "mercado_pago", "canceled", "2027-01-09T13:30:00Z")
+        withTransport({
+            respond("""{"has_access":true,"source":"admin","subscription":{"plan":"yearly","provider":"mercado_pago","status":"canceled","paid_from":"2026-01-09T13:30:00Z","paid_until":"2027-01-09T13:30:00Z"}}""")
+        }) { transport ->
+            val repository = SharedFinanceRepository(KtorFinanceApi(transport))
+            assertEquals(PremiumAccess(true, "admin", subscription), repository.getPremiumAccess(token))
+        }
+        assertEquals(PremiumAccess(false, "free"),
+            FinanceJson.decodeFromString<PremiumAccess>("""{"has_access":false,"source":"free"}"""))
+    }
+
+    @Test
     fun premiumDenialRequestsRevalidationWithoutRevokingTheSession() = runTest {
         val denied = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
             SessionAccessEvents.premiumRequired.first()

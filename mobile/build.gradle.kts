@@ -58,7 +58,7 @@ tasks.register("verifySharedPresentation") {
         val screens = commonFiles.flatMap { source -> screenDeclaration.findAll(source.readText()).map { it.groupValues[1] to source }.toList() }
         val expected = listOf("LoginScreen", "RegisterScreen", "EsqueciSenhaScreen", "HomeScreen", "DespesasScreen",
             "NovaDespesaScreen", "EditarDespesaScreen", "RelatoriosScreen", "InstallmentCommitmentsScreen", "AssistantScreen",
-            "PerfilScreen", "ConfiguracoesRendaScreen", "CategoriasScreen", "EditarPerfilScreen", "AjudaScreen")
+            "PerfilScreen", "ConfiguracoesRendaScreen", "CategoriasScreen", "EditarPerfilScreen", "AjudaScreen", "PremiumSubscriptionScreen")
         expected.forEach { name -> check(screens.count { it.first == name } == 1) { "A tela $name deve ter exatamente uma implementação comum." } }
         check(screens.groupBy { it.first }.none { it.value.size > 1 }) { "Há telas duplicadas na apresentação comum." }
         platformFiles.forEach { source ->
@@ -78,7 +78,7 @@ tasks.register("verifySharedPresentation") {
         listOf("app/src/main/java/com/example/appfinanceiro/MainActivity.kt", "sharedUi/src/iosMain/kotlin/br/com/sobraai/ui/IosApp.kt")
             .forEach { check(file(it).readText().contains("SobraAiApp(services)")) { "O host $it deve abrir a mesma aplicação Compose." } }
         check(file("app/build.gradle.kts").readText().contains("implementation(project(\":sharedUi\"))")) { "O host Android precisa consumir :sharedUi." }
-        logger.lifecycle("[harness] 15 telas únicas em commonMain; Android/iOS usam SobraAiApp(services), sem telas ou ViewModels nativos paralelos.")
+        logger.lifecycle("[harness] ${expected.size} telas únicas em commonMain; Android/iOS usam SobraAiApp(services), sem telas ou ViewModels nativos paralelos.")
     }
 }
 

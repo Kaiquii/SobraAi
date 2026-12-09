@@ -22,7 +22,7 @@ class PremiumNavigationTest {
     @Test fun unpaidAndUnverifiedSessionsKeepTheDailyScreensAndHideExclusiveData() {
         for (access in listOf(PremiumAccessState.Checking, PremiumAccessState.Unavailable,
             PremiumAccessState.Verified(PremiumAccess(false, "free")))) {
-            for (screen in listOf(Screen.Home, Screen.Expenses, Screen.Profile)) {
+            for (screen in listOf(Screen.Home, Screen.Expenses, Screen.Profile, Screen.PremiumSubscription)) {
                 assertEquals(screen, visibleScreen(screen, Screen.Home, access))
             }
             assertEquals(Screen.Home, visibleScreen(Screen.Reports, Screen.Profile, access))
@@ -30,6 +30,16 @@ class PremiumNavigationTest {
             assertEquals(Screen.Profile, visibleScreen(Screen.Patrimony, Screen.Profile, access))
             assertEquals(Screen.Home, visibleScreen(Screen.Assistant, Screen.Home, access))
         }
+    }
+
+    @Test fun accessCardIdentifiesAdminAndCourtesyWithoutShowingTheFreeOffer() {
+        val admin = PremiumAccess(true, "admin")
+        assertEquals("Acesso de administrador", admin.accessTitle)
+        assertEquals("Sua conta tem acesso a todos os recursos do SobraAí, incluindo o Premium.", admin.accessDescription)
+        assertEquals("Cortesia permanente", PremiumAccess(true, "courtesy").accessTitle)
+        assertEquals("Assinatura Premium", PremiumAccess(true, "subscription").accessTitle)
+        assertEquals("Plano gratuito", PremiumAccess(false, "free").accessTitle)
+        assertEquals(false, PremiumAccessState.Verified(admin).showPremiumIndicator)
     }
 
     @Test fun allVerifiedAccessSourcesCanOpenExclusiveScreens() {

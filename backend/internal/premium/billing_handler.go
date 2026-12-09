@@ -47,8 +47,8 @@ func getBilling(c *gin.Context) {
 		writeBillingError(c, err)
 		return
 	}
-	mp, available := billingConfig()
-	if available && attempt != nil {
+	mp, configured := billingConfig()
+	if configured && attempt != nil {
 		if err := mp.recoverCheckout(db, attempt, c.GetString("user_email")); err != nil {
 			writeBillingError(c, err)
 			return
@@ -59,7 +59,7 @@ func getBilling(c *gin.Context) {
 		writeBillingError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, gin.H{"plans": billingPlans, "available": available, "access": access, "checkout": attempt})
+	c.JSON(http.StatusOK, gin.H{"plans": billingPlans, "available": configured && checkoutCreationEnabled(), "access": access, "checkout": attempt})
 }
 
 func createCheckout(c *gin.Context) {
@@ -67,8 +67,8 @@ func createCheckout(c *gin.Context) {
 	if db == nil {
 		return
 	}
-	mp, enabled := billingConfig()
-	if !enabled {
+	mp, configured := billingConfig()
+	if !configured || !checkoutCreationEnabled() {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "Checkout temporariamente indisponivel"})
 		return
 	}

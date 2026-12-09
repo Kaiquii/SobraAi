@@ -4,20 +4,50 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Diamond
+import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-internal enum class PremiumArea(val title: String, val benefit: String) {
-    Reports("Relatórios", "Com o Premium, você pode analisar seus gastos, comparar períodos e exportar relatórios."),
-    Commitments("Compromissos parcelados", "Com o Premium, você pode consultar quanto dos próximos meses já está comprometido com parcelas."),
-    Patrimony("Patrimônio", "Com o Premium, você pode acompanhar seu FGTS e gerenciar seus investimentos."),
-    Assistant("Assistente de IA", "Com o Premium, você pode conversar com o Assistente para entender e organizar suas finanças.")
+internal enum class PremiumArea(
+    val title: String,
+    val benefit: String,
+    val icon: ImageVector,
+    val benefitTitle: String = title
+) {
+    Reports(
+        "Relatórios",
+        "Veja onde mais gasta, compare períodos e exporte seus relatórios.",
+        Icons.Outlined.PieChart,
+        "Relatórios e exportações"
+    ),
+    Commitments(
+        "Compromissos parcelados",
+        "Saiba quanto do orçamento dos próximos meses já está comprometido com parcelas.",
+        Icons.Outlined.CalendarToday
+    ),
+    Patrimony(
+        "Patrimônio",
+        "Acompanhe seu FGTS e seus investimentos no mesmo lugar.",
+        Icons.Outlined.AccountBalanceWallet
+    ),
+    Assistant(
+        "Assistente de IA",
+        "Tire dúvidas sobre suas finanças e organize seus gastos em uma conversa.",
+        Icons.Outlined.AutoAwesome
+    )
 }
 
 internal val Screen.premiumArea: PremiumArea?
@@ -40,15 +70,18 @@ internal fun PremiumAreaNotice(
     area: PremiumArea,
     access: PremiumAccessState,
     onDismiss: () -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    onViewBenefits: (() -> Unit)?
 ) {
     val colors = MaterialTheme.colorScheme
     val error = access == PremiumAccessState.Unavailable
+    val viewBenefits = onViewBenefits?.takeIf { access.showPremiumIndicator }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = colors.background,
         titleContentColor = colors.onBackground,
         textContentColor = colors.onBackground,
+        icon = { Icon(Icons.Outlined.Diamond, contentDescription = null, tint = colors.onPrimaryContainer) },
         title = { Text(area.title, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -63,10 +96,12 @@ internal fun PremiumAreaNotice(
             }
         },
         confirmButton = {
-            TextButton(onClick = if (error) onRetry else onDismiss) {
-                Text(if (error) "Tentar novamente" else "Fechar")
+            when {
+                error -> TextButton(onClick = onRetry) { Text("Tentar novamente") }
+                viewBenefits != null -> TextButton(onClick = viewBenefits) { Text("Ver benefícios") }
+                else -> TextButton(onClick = onDismiss) { Text("Fechar") }
             }
         },
-        dismissButton = if (error) ({ TextButton(onClick = onDismiss) { Text("Fechar") } }) else null
+        dismissButton = if (error || viewBenefits != null) ({ TextButton(onClick = onDismiss) { Text("Fechar") } }) else null
     )
 }

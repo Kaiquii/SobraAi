@@ -47,7 +47,7 @@ export function MobileNavigation({ showPremiumIndicator }: { showPremiumIndicato
         const active =
           pathname === item.href ||
           pathname.startsWith(`${item.href}/`) ||
-          (item.href === "/perfil" && pathname === "/salario");
+          (item.href === "/perfil" && (pathname === "/salario" || pathname === "/premium/minha-assinatura"));
         const Icon = item.icon;
         return (
           <Link

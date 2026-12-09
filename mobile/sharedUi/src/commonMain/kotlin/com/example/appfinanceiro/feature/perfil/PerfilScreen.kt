@@ -99,6 +99,7 @@ fun PerfilScreen(
     onEditProfileClick: () -> Unit = {},
     onHelpClick: () -> Unit = {},
     onPatrimonyClick: () -> Unit = {},
+    onSubscriptionClick: () -> Unit = {},
     actionsViewModel: FinanceActionsViewModel = rememberPresentation("FinanceActionsViewModel") { services -> FinanceActionsViewModel(services.finance, services.files) }
 ) {
     val context = LocalUiServices.current
@@ -475,6 +476,14 @@ fun PerfilScreen(
                 title = "Categorias",
                 subtitle = "Organize os tipos de despesa",
                 onClick = onCategoriesClick
+            )
+
+            SettingsItem(
+                icon = Icons.Default.Diamond,
+                iconColor = premiumRoleColor,
+                title = "Minha assinatura",
+                subtitle = "Planos e acesso Premium",
+                onClick = onSubscriptionClick
             )
 
             Spacer(modifier = Modifier.height(20.dp))

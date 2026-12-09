@@ -32,6 +32,8 @@ Orientação permanente do usuário, reforçada em 26/10/2026:
 - Correções solicitadas especificamente para desktop devem limitar estilos e estados ao breakpoint desktop, inclusive hover, tamanho e alinhamento de ações auxiliares. Não alterar a apresentação mobile como consequência.
 - Essas orientações prevalecem sobre descrições antigas ou genéricas de paridade. Não redesenhar o desktop ao adaptar uma tela ao Android.
 
+O Android é a referência para a Web mobile e o PWA. Compare a tela correspondente com os critérios da [paridade Android e Web mobile](../docs/paridade-web-mobile.md). Preserve as telas de login, as paletas e as demais diferenças já aprovadas.
+
 ## Patrimônio no celular e PWA
 
 - Patrimônio segue estrutura, proporções, navegação e interações do Android 1.4.8, commit `136a9a5`, conforme handoff autorizado em 26/10/2026.

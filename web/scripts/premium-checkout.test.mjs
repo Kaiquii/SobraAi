@@ -25,9 +25,13 @@ function loadSource(path, dependencies = {}, globals = {}) {
 
 const navigation = loadSource("../features/premium/utils/premiumNavigation.ts");
 const { getProfileAccessBadge } = loadSource("../features/profile/utils/profileAccessBadge.ts");
+const card = { Card: "section" };
+const { PremiumBenefits } = loadSource("../features/premium/components/PremiumBenefits.tsx", {
+  "@/components/ui/card": card,
+});
 
-function loadPlansView(overview, premiumApi, globals) {
-  return loadSource("../features/premium/components/PremiumPlansView.tsx", {
+function loadBillingView(name, overview, premiumApi, globals) {
+  return loadSource(`../features/premium/components/${name}.tsx`, {
     "next/link": { default: "a" },
     react: {
       useRef: (current) => ({ current }),
@@ -36,20 +40,24 @@ function loadPlansView(overview, premiumApi, globals) {
     "@/components/layout/page-header": { PageHeader: "header" },
     "@/components/ui/alert": { Alert: "aside" },
     "@/components/ui/button": { Button: "button", buttonClassName: () => "" },
-    "@/components/ui/card": { Card: "section" },
+    "@/components/ui/card": card,
+    "@/components/ui/confirmation-dialog": { ConfirmationDialog: "dialog" },
     "@/features/premium/api/premiumApi": { premiumApi },
+    "@/features/premium/components/PremiumBenefits": { PremiumBenefits },
     "@/features/premium/hooks/useBillingOverview": { useBillingOverview: () => ({ overview }) },
+    "@/features/premium/store/usePremiumAccessStore": {},
     "@/features/premium/utils/premiumNavigation": navigation,
     "@/lib/api-errors": { getApiErrorStatus: () => 0 },
     "@/lib/auth-cookie": { getBrowserAuthSessionEpoch: () => 1 },
     "@/lib/formatters": loadSource("../lib/formatters.ts"),
     "@/lib/utils": loadSource("../lib/utils.ts"),
-  }, globals).PremiumPlansView;
+  }, globals)[name];
 }
 
 function collectText(node) {
   if (typeof node === "string") return node;
   if (!node || typeof node !== "object") return "";
+  if (node.type === PremiumBenefits) return collectText(PremiumBenefits());
   return [node.props?.children].flat().map(collectText).join(" ");
 }
 
@@ -135,7 +143,7 @@ test("planos gravam a origem na compra pendente antes de continuar ou consultar"
           },
         } },
       });
-      const PremiumPlansView = loadPlansView({ available: true, access: { has_access: false }, checkout, plans: [] }, premiumApi, {
+      const PremiumPlansView = loadBillingView("PremiumPlansView", { available: true, access: { has_access: false }, checkout, plans: [] }, premiumApi, {
         window: {
           navigator: { standalone: true },
           matchMedia: () => ({ matches: false }),
@@ -159,7 +167,7 @@ test("planos mostram o total recorrente e calculam a economia anual com os valor
   const monthly = { id: "monthly", amount_cents: 1490, months: 1, currency: "BRL" };
   const yearly = { id: "yearly", amount_cents: 14990, months: 12, currency: "BRL" };
   const overview = { available: true, access: { has_access: false }, checkout: null, plans: [monthly, yearly] };
-  const viewText = (data) => collectText(loadPlansView(data)({ origin: "profile", openAssistant: false })).replace(/\s+/g, " ");
+  const viewText = (data) => collectText(loadBillingView("PremiumPlansView", data)({ origin: "profile", openAssistant: false })).replace(/\s+/g, " ");
 
   const text = viewText(overview);
   assert.match(text, /R\$ 14,90 por mês Assinar plano mensal/);
@@ -167,7 +175,34 @@ test("planos mostram o total recorrente e calculam a economia anual com os valor
   assert.doesNotMatch(viewText({ ...overview, plans: [monthly, { ...yearly, amount_cents: 18000 }] }), /Economize/);
   assert.doesNotMatch(viewText({ ...overview, plans: [yearly] }), /Economize/);
   assert.doesNotMatch(viewText({ ...overview, available: false }), /Assinar plano/);
-  assert.doesNotMatch(viewText({ ...overview, access: { has_access: true } }), /Assinar plano|R\$ 149,90/);
+  assert.match(text, /O que o Premium libera/);
+  assert.doesNotMatch(viewText(null), /O que o Premium libera/);
+  assert.doesNotMatch(viewText({ ...overview, access: { has_access: true } }), /Assinar plano|R\$ 149,90|O que o Premium libera/);
+});
+
+test("Minha assinatura explica o acesso Admin e exibe os benefícios somente para quem está no Gratuito", () => {
+  const render = (access, checkout = null) => {
+    const view = loadBillingView("PremiumSubscriptionView", { available: true, access, checkout, plans: [] });
+    return collectText(view()).replace(/\s+/g, " ");
+  };
+  const admin = { has_access: true, source: "admin", subscription: null };
+  const adminText = render(admin);
+  assert.match(adminText, /Acesso de administrador.*acesso a todos os recursos do SobraAí, incluindo o Premium/);
+  assert.doesNotMatch(adminText, /não tem uma assinatura|Ver planos e preços|O que o Premium libera/);
+
+  const courtesyText = render({ ...admin, source: "courtesy" });
+  assert.match(courtesyText, /Cortesia permanente.*Sua cortesia libera todos os recursos Premium/);
+  assert.doesNotMatch(courtesyText, /Ver planos e preços|O que o Premium libera/);
+
+  const adminWithSubscription = render({
+    ...admin,
+    subscription: { plan: "yearly", status: "active", provider: "mercado_pago", paid_until: "2027-01-09T13:30:00Z" },
+  }, { status: "active" });
+  assert.match(adminWithSubscription, /Acesso de administrador.*Anual.*Ativa.*Fim do período pago.*Cancelar renovação/);
+
+  const freeText = render({ has_access: false, source: "free", subscription: null });
+  assert.match(freeText, /Plano gratuito.*Ver planos e preços.*O que o Premium libera/);
+  assert.match(freeText, /Relatórios e exportações.*Compromissos parcelados.*Patrimônio.*Assistente de IA/);
 });
 
 test("consulta antiga não substitui o estado confirmado nem contamina outra sessão", async () => {

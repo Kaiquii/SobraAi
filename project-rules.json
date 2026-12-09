@@ -5,6 +5,7 @@
     "web": [
       "web/AGENTS.md",
       "web/rules.md",
+      "docs/paridade-web-mobile.md",
       "web/docs/ai-guidelines.md",
       "web/docs/project-architecture.md",
       "web/docs/backend-api-contract.md",
@@ -25,6 +26,7 @@
     "mobile": [
       "mobile/AGENTS.md",
       "mobile/rules.md",
+      "docs/paridade-web-mobile.md",
       "mobile/docs/ai-project-map.md",
       "mobile/docs/ai-workflow.md",
       "mobile/docs/frontend-rules.md",

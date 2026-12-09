@@ -12,6 +12,8 @@ O catálogo do backend oferece o Premium mensal por R$ 14,90 a cada mês e o anu
    Ao usar essa credencial, configure o campo **URL de produção** na aplicação que pertence ao vendedor fictício para apontar ao webhook da homologação. Se o túnel HTTPS mudar, atualize o webhook e `HOMOLOGACAO_WEB_ORIGIN` na API isolada antes de criar novos checkouts.
 5. Confira os dois ciclos, o retorno à conta correta, o cancelamento, a renovação, a recusa e o estorno. Verifique a tarifação efetiva da conta e o custo da IA antes de publicar.
 
+Em produção, use `PREMIUM_CHECKOUT_ENABLED=false` ao instalar as credenciais. Com isso, é possível conferir a recepção do webhook em HTTPS com novas compras pausadas. Depois da conferência, use `true` para abrir novas compras. Sem a variável, o comportamento anterior é preservado. A pausa mantém a consulta de acesso, o processamento dos webhooks e o cancelamento das assinaturas existentes. Checkouts já emitidos no Mercado Pago continuam sob controle do provedor.
+
 O Mercado Pago exige que vendedor e comprador estejam no mesmo ambiente. Para uma compra de homologação, use no cadastro do SobraAí o e-mail exato da conta de comprador de teste. O nome de usuário exibido na lista de contas de teste serve para o login no Mercado Pago. A tentativa usando um e-mail de conta real e credencial de vendedor de teste foi recusada na criação da assinatura.
 
 ## Homologação local com retorno HTTPS

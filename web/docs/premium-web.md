@@ -2,6 +2,8 @@
 
 Em **Perfil → Minha assinatura**, a conta consulta os planos e a situação da assinatura. Patrimônio, Relatórios, Compromissos parcelados e Assistente oferecem acesso aos planos quando a conta está no Gratuito. Início, Despesas e Perfil continuam livres. A Web mostra o total e a periodicidade recebidos do catálogo do backend.
 
+O selo do Perfil e do menu da conta mostra **Premium** quando a API confirma acesso por assinatura ou cortesia. Contas administrativas exibem **Administrador**.
+
 ## Compra e retorno
 
 1. Entre na conta que vai usar o Premium e selecione o plano mensal ou anual. O painel abre o checkout hospedado do Mercado Pago.
@@ -13,4 +15,4 @@ A compra pode começar no navegador ou no PWA, inclusive no iPhone. Web e PWA us
 
 ## Homologação
 
-Prepare o [backend e o webhook do Mercado Pago](../../backend/docs/premium-billing.md) antes de disponibilizar as telas. Use o ambiente de teste do provedor para conferir preços, mensal/anual, retorno da mesma e de outra sessão, renovação, cancelamento, recusa e estorno. Confira também claro e escuro, larguras de desktop e celular e retorno em Safari e PWA instalado no iPhone.
+Prepare o [backend e o webhook do Mercado Pago](../../backend/docs/premium-billing.md) antes de disponibilizar as telas. Use o ambiente de teste do provedor para conferir preços, mensal/anual, retorno da mesma e de outra sessão, renovação, cancelamento, recusa e estorno. Confira também claro e escuro e larguras de desktop e celular nos navegadores disponíveis. O retorno no Safari do iPhone já foi confirmado. Novos testes manuais no iPhone, inclusive no PWA instalado, são opcionais para o lançamento da Web.

@@ -1,5 +1,7 @@
 # Harness de paridade com Android
 
+O Android é a referência visual e de interação para a Web mobile e o PWA. Use a [regra de paridade do monorepo](../../docs/paridade-web-mobile.md) para comparar as duas telas no mesmo fluxo, estado, tema e largura equivalente. Registre as diferenças aprovadas e as verificações visuais pendentes. O login, a paleta e a tipografia da Web preservam suas definições já aprovadas.
+
 ## Preferências de saldo VA e VR em 04/11/2026
 
 Localização inicialmente decidida no Android e autorizada para Web:

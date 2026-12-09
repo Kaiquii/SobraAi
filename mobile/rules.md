@@ -18,6 +18,10 @@ arquivo concentra a política KMP; os comandos estão no
 
 Siga as [regras comuns do SobraAi](../docs/rules.md). Quando Android ou iOS depender de uma mudança na API, faça e valide o ajuste no backend antes da integração nos clientes.
 
+## Referência para a Web mobile
+
+O Android é a referência visual e de interação para a Web mobile e o PWA. Ao mudar uma interface compartilhada pelos produtos, confira a tela equivalente na Web mobile e siga os critérios e exceções da [paridade Android e Web mobile](../docs/paridade-web-mobile.md).
+
 ## Implementação nas duas plataformas
 
 ### Política Git: somente main

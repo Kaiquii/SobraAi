@@ -8,18 +8,12 @@ import { Alert } from "@/components/ui/alert";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ModalPanel } from "@/components/ui/modal-panel";
+import { premiumBenefits } from "@/features/premium/components/PremiumBenefits";
 import { usePremiumAccess } from "@/features/premium/store/usePremiumAccessStore";
 import { premiumPlansHref, type PremiumOrigin } from "@/features/premium/utils/premiumNavigation";
 
-const features = {
-  reports: { title: "Relatórios", description: "Veja gastos por categoria, comparativos, gráficos e exporte seus relatórios." },
-  installments: { title: "Compromissos parcelados", description: "Veja quanto dos próximos meses já está comprometido com parcelas." },
-  patrimony: { title: "Patrimônio", description: "Acompanhe seu FGTS e gerencie seus investimentos." },
-  assistant: { title: "Assistente de IA", description: "Converse com o Assistente para entender suas finanças e organizar seus gastos." },
-};
-
 export function PremiumGate({ feature, origin, children, onClose }: {
-  feature: keyof typeof features;
+  feature: keyof typeof premiumBenefits;
   origin: PremiumOrigin;
   children: ReactNode;
   onClose?: () => void;
@@ -27,7 +21,7 @@ export function PremiumGate({ feature, origin, children, onClose }: {
   const { access, error, check } = usePremiumAccess();
   if (access?.has_access) return children;
 
-  const { title, description } = features[feature];
+  const { areaTitle: title, description } = premiumBenefits[feature];
   const plansHref = premiumPlansHref(origin, feature === "assistant");
   const content = error ? (
     <div className="grid gap-3">

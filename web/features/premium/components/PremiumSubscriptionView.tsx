@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -10,12 +10,18 @@ import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { premiumApi } from "@/features/premium/api/premiumApi";
+import { PremiumBenefits } from "@/features/premium/components/PremiumBenefits";
 import { useBillingOverview } from "@/features/premium/hooks/useBillingOverview";
 import { usePremiumAccessStore } from "@/features/premium/store/usePremiumAccessStore";
 import { hostedCheckoutHref, premiumPlansHref, premiumReturnHref } from "@/features/premium/utils/premiumNavigation";
 import { getBrowserAuthSessionEpoch } from "@/lib/auth-cookie";
 
-const accessLabels = { free: "Gratuito", courtesy: "Cortesia permanente", admin: "Administrador", subscription: "Assinatura" };
+const accessLabels = {
+  free: "Plano gratuito",
+  courtesy: "Cortesia permanente",
+  admin: "Acesso de administrador",
+  subscription: "Assinatura Premium",
+};
 const subscriptionLabels = new Map([
   ["active", "Ativa"], ["pending", "Aguardando pagamento"], ["paused", "Pausada"],
   ["canceled", "Renovação cancelada"], ["rejected", "Pagamento recusado"], ["past_due", "Pagamento em atraso"],
@@ -32,9 +38,11 @@ export function PremiumSubscriptionView() {
   const access = overview?.access;
   const subscription = access?.subscription;
   const checkout = overview?.checkout;
+  const isAdmin = access?.source === "admin";
   const canChoosePlan = overview?.available && !access?.has_access &&
     (!checkout || checkout.status === "canceled" || checkout.status === "failed");
   const canCancel = overview?.available && checkout && ["active", "pending", "paused"].includes(checkout.status);
+  const canCheckStatus = checkout && (checkout.status === "creating" || checkout.status === "pending");
   const resume = checkout?.status === "pending" && overview?.available ? hostedCheckoutHref(checkout.checkout_url) : null;
 
   async function cancelRenewal() {
@@ -63,14 +71,22 @@ export function PremiumSubscriptionView() {
       <div className="hidden sm:block">
         <PageHeader title="Minha assinatura" backHref="/perfil" />
       </div>
-      {error ? <Alert variant="error" className="flex flex-wrap items-center justify-between gap-2">Não foi possível consultar sua assinatura.<Button variant="secondary" onClick={refresh}>Tentar novamente</Button></Alert> : null}
-      {!overview && !error ? <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Consultando sua assinatura…</p> : null}
+      {error ? <Alert variant="error" className="flex flex-wrap items-center justify-between gap-2">Não foi possível consultar seu acesso.<Button variant="secondary" onClick={refresh}>Tentar novamente</Button></Alert> : null}
+      {!overview && !error ? <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Consultando seu acesso…</p> : null}
       {canceled ? <Alert variant="success">Recorrência cancelada. Períodos já pagos continuam válidos.</Alert> : null}
       {access ? (
         <Card className="grid gap-4 p-5 sm:p-6">
-          <div>
-            <h2 className="font-semibold">Acesso atual</h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{accessLabels[access.source]}</p>
+          <div className="flex items-start gap-3">
+            {isAdmin ? (
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">
+                <ShieldCheck aria-hidden="true" size={21} />
+              </span>
+            ) : null}
+            <div>
+              <h2 className="font-semibold text-slate-950 dark:text-slate-50">{accessLabels[access.source]}</h2>
+              {isAdmin ? <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Sua conta tem acesso a todos os recursos do SobraAí, incluindo o Premium.</p> : null}
+              {access.source === "courtesy" ? <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Sua cortesia libera todos os recursos Premium.</p> : null}
+            </div>
           </div>
           {subscription ? <dl className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-800">
             <div><dt className="text-slate-600 dark:text-slate-300">Plano</dt><dd className="font-semibold">{subscription.plan === "monthly" ? "Mensal" : "Anual"}</dd></div>
@@ -79,14 +95,12 @@ export function PremiumSubscriptionView() {
             <div><dt className="text-slate-600 dark:text-slate-300">Fim do período pago</dt><dd className="font-semibold">{subscription.paid_until ? (
               <time dateTime={subscription.paid_until}>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(subscription.paid_until))}</time>
             ) : "Sem período pago"}</dd></div>
-          </dl> : <p className="text-sm text-slate-600 dark:text-slate-300">
-            {canChoosePlan ? "Compare os planos mensal e anual para acessar relatórios, patrimônio e o Assistente de IA." : "Você ainda não tem uma assinatura nesta conta."}
-          </p>}
+          </dl> : null}
 
           {checkout?.status === "creating" ? <Alert>O Mercado Pago ainda está confirmando a criação do checkout.</Alert> : null}
           {checkout && !overview?.available ? <Alert>O gerenciamento da assinatura está temporariamente indisponível.</Alert> : null}
-          <div className="flex flex-wrap gap-2">
-            {checkout && ["creating", "pending"].includes(checkout.status) ? <Link className={buttonClassName({ variant: "secondary" })} href={premiumReturnHref(checkout.id)}>Consultar compra</Link> : null}
+          {canCheckStatus || resume || canCancel || !access.has_access ? <div className="flex flex-wrap gap-2">
+            {canCheckStatus ? <Link className={buttonClassName({ variant: "secondary" })} href={premiumReturnHref(checkout.id)}>Consultar compra</Link> : null}
             {resume ? <a className={buttonClassName({})} href={resume}>Continuar no Mercado Pago</a> : null}
             {canCancel ? <Button variant="secondary" onClick={() => { setActionError(false); setConfirming(true); }}>{checkout.status === "pending" ? "Cancelar compra" : "Cancelar renovação"}</Button> : null}
             {!access.has_access ? (
@@ -98,9 +112,10 @@ export function PremiumSubscriptionView() {
                 <ArrowRight aria-hidden="true" size={16} />
               </Link>
             ) : null}
-          </div>
+          </div> : null}
         </Card>
       ) : null}
+      {access && !access.has_access ? <PremiumBenefits /> : null}
       <ConfirmationDialog
         nativeModal
         isOpen={confirming}

@@ -44,6 +44,7 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 	t.Setenv("MERCADO_PAGO_ACCESS_TOKEN", "billing-test-provider-token")
 	t.Setenv("MERCADO_PAGO_WEBHOOK_SECRET", "billing-test-webhook-key")
 	t.Setenv("PREMIUM_WEB_ORIGIN", "https://sobra.example.test")
+	t.Setenv("PREMIUM_CHECKOUT_ENABLED", "true")
 	t.Setenv("UPLOADS_DIR", t.TempDir())
 	gin.SetMode(gin.TestMode)
 	createAccount := func(email string) string {
@@ -231,6 +232,12 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 	addInvoice(10, 20, "1", 14.90, start, "approved")
 	notify("subscription_authorized_payment", "10")
 	first := assertM("confirmed", true)["subscription"].(map[string]any)
+	t.Setenv("PREMIUM_CHECKOUT_ENABLED", "false")
+	if billing := request("GET", "/billing", "", monthly, 200, nil); billing["available"] != false ||
+		billing["access"].(map[string]any)["has_access"] != true {
+		t.Fatalf("pausing checkout must hide availability and preserve paid access: %v", billing)
+	}
+	request("POST", "/checkout", monthlyBody, monthly, 503, nil)
 	notify("subscription_authorized_payment", "10")
 	if duplicate := assertM("confirmed", true)["subscription"].(map[string]any); duplicate["paid_until"] != first["paid_until"] {
 		t.Fatal("duplicate notification extended access")
@@ -257,6 +264,7 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 	payments["20"]["status"], payments["20"]["date_last_updated"] = "approved", fx
 	notify("subscription_authorized_payment", "10")
 	assertM("canceled", false) // An older approval cannot overwrite the refund.
+	t.Setenv("PREMIUM_CHECKOUT_ENABLED", "true")
 
 	providerSubscriptions["2"]["status"], providerSubscriptions["2"]["version"] = "authorized", 2
 	addInvoice(12, 22, "2", 149.90, start, "rejected")

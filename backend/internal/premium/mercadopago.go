@@ -32,6 +32,11 @@ func billingConfig() (mercadoPago, bool) {
 		parsed.Hostname() != "" && parsed.User == nil && parsed.Path == "" && parsed.RawQuery == "" && !parsed.ForceQuery && parsed.Fragment == "" && !strings.Contains(mp.webOrigin, "#")
 }
 
+func checkoutCreationEnabled() bool {
+	value, set := os.LookupEnv("PREMIUM_CHECKOUT_ENABLED")
+	return !set || strings.EqualFold(strings.TrimSpace(value), "true")
+}
+
 type providerStatusError int
 
 func (e providerStatusError) Error() string { return fmt.Sprintf("Mercado Pago retornou HTTP %d", e) }
