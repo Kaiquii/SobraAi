@@ -67,5 +67,5 @@ export function usePremiumAccess() {
     return () => document.removeEventListener("visibilitychange", refreshWhenVisible);
   }, [check, epoch]);
 
-  return { access, error, check };
+  return { access, error, check, showPremiumIndicator: access?.has_access === false };
 }

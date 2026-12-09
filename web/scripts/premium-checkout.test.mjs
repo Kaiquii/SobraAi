@@ -58,8 +58,12 @@ test("proxy preserva somente uma referência de compra válida entre o retorno e
     return proxy({ url: url.href, nextUrl: url, cookies: { get: () => authenticated ? { value: "fixture" } : undefined } });
   };
   const id = "3".repeat(32);
+  const providerId = "4".repeat(32);
   assert.equal(request(`/premium/retorno?compra=${id}&status=approved`, false).pathname, "/login");
   assert.equal(request(`/premium/retorno?compra=${id}&status=approved`, false).search, `?compra=${id}`);
+  assert.equal(request(`/premium/retorno?compra=${id}?preapproval_id=${providerId}`, false).href, `https://app.example.test/login?compra=${id}`);
+  assert.equal(navigation.parseCheckoutId(`${id}?preapproval_id=${providerId}`), id);
+  assert.equal(navigation.parseCheckoutId(`${id}?outro=${providerId}`), null);
   assert.equal(request(`/login?compra=${id}&origem=https://outro.example`, true).href, `https://app.example.test/premium/retorno?compra=${id}`);
   assert.equal(request("/premium/retorno?compra=//outro.example", false).href, "https://app.example.test/login");
   assert.equal(request("/login", true).href, "https://app.example.test/home");

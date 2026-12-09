@@ -400,7 +400,8 @@ fun PerfilScreen(
             StandardBottomBar(
                 itemSelecionado = 3,
                 onItemClick = onNavigate,
-                onAddClick = onAddClick
+                onAddClick = onAddClick,
+                showPremiumIndicator = premiumState.showPremiumIndicator
             )
         }
     ) { paddingValues ->
@@ -463,7 +464,8 @@ fun PerfilScreen(
                 icon = Icons.Default.AccountBalanceWallet,
                 iconColor = PrimaryBlue,
                 title = "Patrimônio",
-                subtitle = "FGTS e investimentos · Premium",
+                subtitle = "FGTS e investimentos",
+                showPremiumIndicator = premiumState.showPremiumIndicator,
                 onClick = onPatrimonyClick
             )
 

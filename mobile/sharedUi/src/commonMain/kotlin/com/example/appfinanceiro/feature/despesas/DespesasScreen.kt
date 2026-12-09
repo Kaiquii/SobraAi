@@ -106,6 +106,7 @@ fun DespesasScreen(
     viewModel: DespesasViewModel = rememberPresentation("DespesasViewModel") { services -> DespesasViewModel(services.finance) }
 ) {
     val context = LocalUiServices.current
+    val premiumAccess by context.controller.premiumAccess.collectAsState()
     val focusManager = LocalFocusManager.current
     val sessionManager = remember { context.session }
     val userToken by sessionManager.token.collectAsState(initial = null)
@@ -287,7 +288,8 @@ fun DespesasScreen(
             StandardBottomBar(
                 itemSelecionado = 1,
                 onItemClick = onNavigate,
-                onAddClick = onAddClick
+                onAddClick = onAddClick,
+                showPremiumIndicator = premiumAccess.showPremiumIndicator
             )
         }
     ) { paddingValues ->

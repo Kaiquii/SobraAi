@@ -26,7 +26,7 @@ Os planos mensal, anual e permanente dão acesso aos mesmos recursos. Apenas men
 | Exportação de relatórios | Disponível no Premium. | Gerar exportações nos formatos já oferecidos pelo app. |
 | Assistente de IA | Recurso exclusivo do Premium no lançamento. | Acesso a todas as funções do Assistente. |
 
-Na Web e no mobile, identifique como Premium as entradas de Patrimônio, Relatórios, Compromissos parcelados e Assistente de IA onde aparecerem. Atalhos no Início, em Despesas ou no Perfil seguem a regra da tela ou do recurso de destino. Quando uma conta gratuita tentar abrir uma dessas áreas, mostre um aviso com os benefícios da área. A ação que abre os planos na Web segue as condições da seção de compra e retorno. O backend valida o acesso antes de devolver dados ou executar operações exclusivas, inclusive exportações e chamadas do Assistente. O acesso aos dados, ao histórico e aos detalhes que fazem parte do controle diário deve funcionar no Gratuito mesmo após o fim de uma assinatura.
+Na Web e no mobile, mostre o ícone Premium nos atalhos para recursos exclusivos quando o backend confirmar que a conta está no Gratuito. Mantenha o nome normal dos atalhos. Contas com acesso veem os mesmos atalhos sem o indicador. Quando uma conta gratuita tentar abrir uma área exclusiva, mostre um aviso com seus benefícios. A ação que abre os planos na Web segue as condições da seção de compra e retorno. O backend valida o acesso antes de devolver dados ou executar operações exclusivas, inclusive exportações e chamadas do Assistente. O acesso aos dados, ao histórico e aos detalhes que fazem parte do controle diário deve funcionar no Gratuito mesmo após o fim de uma assinatura.
 
 ## Permissões e Admin
 

@@ -168,7 +168,7 @@ func cancelCheckout(c *gin.Context) {
 		}
 		path := "/preapproval/" + *attempt.ProviderID
 		var provider providerSubscription
-		if err := mp.request(c.Request.Context(), http.MethodPut, path, map[string]string{"status": "canceled"}, &provider); err != nil {
+		if err := mp.request(c.Request.Context(), http.MethodPut, path, map[string]string{"status": "cancelled"}, &provider); err != nil {
 			return err
 		}
 		status, err := resultStatus(provider.Status)

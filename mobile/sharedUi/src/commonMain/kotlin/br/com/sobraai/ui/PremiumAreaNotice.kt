@@ -49,7 +49,7 @@ internal fun PremiumAreaNotice(
         containerColor = colors.background,
         titleContentColor = colors.onBackground,
         textContentColor = colors.onBackground,
-        title = { Text("${area.title} · Premium", fontWeight = FontWeight.Bold) },
+        title = { Text(area.title, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when (access) {

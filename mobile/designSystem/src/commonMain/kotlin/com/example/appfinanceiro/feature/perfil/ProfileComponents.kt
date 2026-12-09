@@ -260,6 +260,7 @@ fun SettingsItem(
     iconColor: Color,
     title: String,
     subtitle: String,
+    showPremiumIndicator: Boolean = false,
     onClick: () -> Unit = {}
 ) {
     val cardBg = MaterialTheme.colorScheme.surface
@@ -281,6 +282,14 @@ fun SettingsItem(
             contentAlignment = Alignment.Center
         ) {
             Icon(icon, contentDescription = null, tint = iconColor)
+            if (showPremiumIndicator) {
+                Icon(
+                    Icons.Default.Star,
+                    contentDescription = "Recurso Premium",
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).size(9.dp),
+                    tint = iconColor
+                )
+            }
         }
 
         Spacer(modifier = Modifier.width(12.dp))

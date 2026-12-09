@@ -59,7 +59,8 @@ val LocalBottomBarHeightReporter = staticCompositionLocalOf<(Int) -> Unit> { {} 
 fun StandardBottomBar(
     itemSelecionado: Int,
     onItemClick: (Int) -> Unit = {},
-    onAddClick: () -> Unit = {}
+    onAddClick: () -> Unit = {},
+    showPremiumIndicator: Boolean = false
 ) {
     val reportHeight = LocalBottomBarHeightReporter.current
     DisposableEffect(reportHeight) { onDispose { reportHeight(0) } }
@@ -144,7 +145,7 @@ fun StandardBottomBar(
                         selectedIndex = itemSelecionado,
                         icon = Icons.Default.PieChart,
                         label = "Relatórios",
-                        premium = true,
+                        premium = showPremiumIndicator,
                         unselectedColor = unselectedColor,
                         selectedIndicatorColor = selectedIndicatorColor,
                         onClick = onItemClick

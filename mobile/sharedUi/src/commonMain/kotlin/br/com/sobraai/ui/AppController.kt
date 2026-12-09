@@ -34,6 +34,7 @@ internal sealed interface PremiumAccessState {
     data class Verified(val access: PremiumAccess) : PremiumAccessState
 
     val isAllowed: Boolean get() = this is Verified && access.hasAccess
+    val showPremiumIndicator: Boolean get() = this is Verified && !access.hasAccess
 }
 
 /** Scoped to one host instance; credentials never enter a saveable Compose state. */

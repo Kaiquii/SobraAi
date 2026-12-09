@@ -539,7 +539,7 @@ export function ReportsView() {
             href={`/relatorios/compromissos-parcelados?month=${month}&year=${year}`}
           >
             <CreditCard aria-hidden="true" size={16} />
-            Compromissos Parcelados · Premium
+            Compromissos Parcelados
           </Link>
           <Button
             className="h-11 min-w-0 whitespace-normal px-2 text-center text-xs leading-tight sm:h-9 sm:px-3 sm:text-sm"

@@ -34,7 +34,9 @@ export function premiumOriginHref(origin: unknown, openAssistant = false) {
 }
 
 export function parseCheckoutId(value: unknown): string | null {
-  return typeof value === "string" && /^[a-f0-9]{32}$/.test(value) ? value : null;
+  if (typeof value !== "string") return null;
+  // Mercado Pago can append its reference with a second question mark.
+  return /^([a-f0-9]{32})(?:\?preapproval_id=[a-f0-9]{32})?$/.exec(value)?.[1] ?? null;
 }
 
 export function premiumReturnHref(id: string) {

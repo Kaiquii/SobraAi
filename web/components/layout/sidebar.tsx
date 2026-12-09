@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Diamond, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,9 +12,10 @@ import { cn } from "@/lib/utils";
 type SidebarProps = {
   isOpen: boolean;
   onClose: () => void;
+  showPremiumIndicator: boolean;
 };
 
-export function Sidebar({ isOpen, onClose }: SidebarProps) {
+export function Sidebar({ isOpen, onClose, showPremiumIndicator }: SidebarProps) {
   const pathname = usePathname();
 
   return (
@@ -76,16 +77,17 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               >
                 <span
                   className={cn(
-                    "flex h-10 w-10 shrink-0 items-center justify-center rounded-md",
+                    "relative flex h-10 w-10 shrink-0 items-center justify-center rounded-md",
                     isActive
                       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"
                       : "bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300",
                   )}
                 >
                   <Icon className="h-5 w-5" />
+                  {item.premium && showPremiumIndicator ? <Diamond role="img" aria-hidden={false} aria-label="Recurso Premium" size={10} className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" /> : null}
                 </span>
                 <span>
-                  <span className="block font-semibold">{item.label}{item.premium ? " · Premium" : ""}</span>
+                  <span className="block font-semibold">{item.label}</span>
                   <span className="block text-xs text-slate-500 dark:text-slate-400">
                     {item.text}
                   </span>

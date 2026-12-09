@@ -305,7 +305,7 @@ fun RelatoriosScreen(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = "Exportar relatórios · Premium",
+                                    text = "Exportar relatórios",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center
@@ -328,7 +328,7 @@ fun RelatoriosScreen(
                                 )
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = "Compromissos parcelados · Premium",
+                                    text = "Compromissos parcelados",
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     textAlign = TextAlign.Center

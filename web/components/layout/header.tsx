@@ -59,6 +59,7 @@ function AssistantEntry({ manualOpen, onClose }: { manualOpen: boolean; onClose:
 
 type HeaderProps = {
   onOpenSidebar: () => void;
+  showPremiumIndicator: boolean;
 };
 
 const extraRouteTitles = [
@@ -85,7 +86,7 @@ function getCurrentPageTitle(pathname: string) {
   return match?.label ?? "SobraAi";
 }
 
-export function Header({ onOpenSidebar }: HeaderProps) {
+export function Header({ onOpenSidebar, showPremiumIndicator }: HeaderProps) {
   const valuesHidden = useFinancialPrivacyStore((state) => state.valuesHidden);
   const patrimonyLoading = usePatrimonyStore((state) => state.loading && state.data !== null);
   const toggleValues = useFinancialPrivacyStore((state) => state.toggle);
@@ -222,7 +223,12 @@ export function Header({ onOpenSidebar }: HeaderProps) {
           </div>
 
           <div className="flex items-center gap-1.5">
-            {pathname === "/inicio" || pathname === "/home" ? <Link aria-label="Abrir patrimônio Premium" title="Patrimônio · Premium" href="/patrimonio?origem=inicio" className="relative hidden h-10 w-10 items-center justify-center rounded-xl text-brand hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex"><Wallet aria-hidden="true" size={24} /><Diamond aria-hidden="true" className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" size={10} /></Link> : null}
+            {pathname === "/inicio" || pathname === "/home" ? (
+              <Link aria-label={showPremiumIndicator ? "Abrir patrimônio, recurso Premium" : "Abrir patrimônio"} title="Patrimônio" href="/patrimonio?origem=inicio" className="relative hidden h-10 w-10 items-center justify-center rounded-xl text-brand hover:bg-brand/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:flex">
+                <Wallet aria-hidden="true" size={24} />
+                {showPremiumIndicator ? <Diamond aria-hidden="true" className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" size={10} /> : null}
+              </Link>
+            ) : null}
             <Button
               aria-label="Ir para home"
               className="max-sm:hidden h-11 w-11 shrink-0 rounded-full border-0 bg-transparent shadow-none dark:bg-transparent sm:h-8 sm:w-8"
@@ -246,16 +252,16 @@ export function Header({ onOpenSidebar }: HeaderProps) {
               {valuesHidden ? <EyeOff aria-hidden="true" size={20} /> : <Eye aria-hidden="true" size={20} />}
             </Button> : null}
             <Button
-              aria-label="Abrir assistente com IA Premium"
+              aria-label={showPremiumIndicator ? "Abrir assistente com IA, recurso Premium" : "Abrir assistente com IA"}
               className="relative h-11 w-11 shrink-0 rounded-full border-0 bg-transparent text-brand shadow-none dark:bg-transparent dark:text-brand sm:h-8 sm:w-8"
               onClick={() => setIsAssistantDialogOpen(true)}
               size="iconSm"
-              title="Assistente com IA · Premium"
+              title="Assistente com IA"
               type="button"
               variant="secondary"
             >
               <MessageCircle aria-hidden="true" size={16} strokeWidth={2.25} />
-              <Diamond aria-hidden="true" className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" size={9} />
+              {showPremiumIndicator ? <Diamond aria-hidden="true" className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" size={9} /> : null}
             </Button>
             <ThemeToggle
               className="h-11 w-11 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none dark:bg-transparent sm:h-8 sm:w-8"

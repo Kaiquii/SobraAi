@@ -1,5 +1,6 @@
 "use client";
 
+import { usePremiumAccess } from "@/features/premium/store/usePremiumAccessStore";
 import {
   Camera,
   ChevronRight,
@@ -62,9 +63,10 @@ type ProfileShortcutProps = {
   icon: React.ReactNode;
   title: string;
   mobile?: boolean;
+  showPremiumIndicator?: boolean;
 };
 
-function ProfileShortcut({ description, href, icon, title, mobile = false }: ProfileShortcutProps) {
+function ProfileShortcut({ description, href, icon, title, mobile = false, showPremiumIndicator = false }: ProfileShortcutProps) {
   return (
     <Link
       className={cn(
@@ -78,11 +80,12 @@ function ProfileShortcut({ description, href, icon, title, mobile = false }: Pro
       <span className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
         <span
           className={cn(
-            "flex shrink-0 items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+            "relative flex shrink-0 items-center justify-center bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
             mobile ? "h-11 w-11 rounded-xl" : "h-10 w-10 rounded-lg",
           )}
         >
           {icon}
+          {showPremiumIndicator ? <Diamond role="img" aria-hidden={false} aria-label="Recurso Premium" size={10} className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" /> : null}
         </span>
 
         <span className="min-w-0 flex-1 overflow-hidden">
@@ -117,6 +120,7 @@ function ProfileShortcut({ description, href, icon, title, mobile = false }: Pro
 }
 
 export function ProfileView() {
+  const { showPremiumIndicator } = usePremiumAccess();
   const [isDeletePhotoDialogOpen, setIsDeletePhotoDialogOpen] = useState(false);
   const [isPhotoBusy, setIsPhotoBusy] = useState(false);
   const [isPhotoPreviewOpen, setIsPhotoPreviewOpen] = useState(false);
@@ -328,7 +332,8 @@ export function ProfileView() {
             />
             <ProfileShortcut
               mobile
-              title="Patrimônio · Premium"
+              title="Patrimônio"
+              showPremiumIndicator={showPremiumIndicator}
               description="FGTS e investimentos"
               href="/patrimonio?origem=perfil"
               icon={<Wallet aria-hidden="true" size={24} />}
@@ -348,7 +353,8 @@ export function ProfileView() {
           <h2 className="text-lg font-semibold">Finanças</h2>
           <div className="mt-3 grid min-w-0 gap-3">
             <ProfileShortcut
-              title="Patrimônio · Premium"
+              title="Patrimônio"
+              showPremiumIndicator={showPremiumIndicator}
               description="FGTS e investimentos"
               href="/patrimonio?origem=perfil"
               icon={<Wallet aria-hidden="true" size={24} />}

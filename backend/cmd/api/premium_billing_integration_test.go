@@ -139,7 +139,7 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 			record = providerSubscriptions[strings.TrimPrefix(path, "/preapproval/")]
 			if req.Method == http.MethodPut {
 				var cancel map[string]string
-				if err := json.NewDecoder(req.Body).Decode(&cancel); err != nil || cancel["status"] != "canceled" {
+				if err := json.NewDecoder(req.Body).Decode(&cancel); err != nil || cancel["status"] != "cancelled" {
 					t.Fatalf("incorrect cancellation: %v %v", cancel, err)
 				}
 				record["status"], record["version"] = "cancelled", 5
@@ -235,7 +235,12 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 	if duplicate := assertM("confirmed", true)["subscription"].(map[string]any); duplicate["paid_until"] != first["paid_until"] {
 		t.Fatal("duplicate notification extended access")
 	}
-	addInvoice(11, 21, "1", 14.90, start.AddDate(0, 1, 0), "approved")
+	addInvoice(11, 21, "1", 14.90, start.AddDate(0, 1, 0), "rejected")
+	notify("subscription_authorized_payment", "11")
+	if declined := assertM("confirmed", true)["subscription"].(map[string]any); declined["paid_until"] != first["paid_until"] {
+		t.Fatalf("declined renewal changed the current paid period: %v", declined)
+	}
+	payments["21"]["status"], payments["21"]["date_last_updated"] = "approved", fx.Add(time.Second)
 	notify("subscription_authorized_payment", "11")
 	notify("subscription_authorized_payment", "10")
 	renewed := assertM("confirmed", true)["subscription"].(map[string]any)

@@ -45,11 +45,11 @@ export function PremiumGate({ feature, origin, children, onClose }: {
   );
 
   if (onClose) {
-    return <ModalPanel title={`${title} · Premium`} onClose={onClose} icon={<Diamond aria-hidden="true" size={18} />}><div className="p-4">{content}</div></ModalPanel>;
+    return <ModalPanel title={title} onClose={onClose} icon={<Diamond aria-hidden="true" size={18} />}><div className="p-4">{content}</div></ModalPanel>;
   }
   return (
     <Card className="mx-auto grid max-w-3xl gap-3 p-5 sm:p-7">
-      <h1 className="flex items-center gap-2 text-xl font-semibold"><Diamond aria-hidden="true" className="text-violet-600 dark:text-violet-300" size={20} />{title} · Premium</h1>
+      <h1 className="flex items-center gap-2 text-xl font-semibold"><Diamond aria-hidden="true" className="text-violet-600 dark:text-violet-300" size={20} />{title}</h1>
       {content}
     </Card>
   );

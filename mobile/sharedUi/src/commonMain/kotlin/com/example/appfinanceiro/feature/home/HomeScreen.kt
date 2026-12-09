@@ -91,6 +91,8 @@ fun HomeScreen(
     val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = MaterialTheme.colorScheme.onBackground
     val context = LocalUiServices.current
+    val premiumAccess by context.controller.premiumAccess.collectAsState()
+    val showPremiumIndicator = premiumAccess.showPremiumIndicator
     val coroutineScope = rememberCoroutineScope()
 
     val sessionManager = remember { context.session }
@@ -205,9 +207,13 @@ fun HomeScreen(
         modifier = Modifier.swipeNavigation(0, onNavigate),
         containerColor = backgroundColor,
         floatingActionButton = {
-            PatrimonyAccessButton(onClick = onPatrimonyClick, modifier = Modifier.offset(y = 16.dp).onSizeChanged {
-                patrimonyButtonHeight = with(density) { it.height.toDp() }
-            })
+            PatrimonyAccessButton(
+                onClick = onPatrimonyClick,
+                modifier = Modifier.offset(y = 16.dp).onSizeChanged {
+                    patrimonyButtonHeight = with(density) { it.height.toDp() }
+                },
+                showPremiumIndicator = showPremiumIndicator
+            )
         },
         topBar = {
             TopAppBar(
@@ -234,9 +240,12 @@ fun HomeScreen(
                     FinancialPrivacyButton()
                     IconButton(onClick = onAssistantClick) {
                         Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Chat, "Assistente de IA Premium", tint = textColor)
-                            Icon(Icons.Filled.Star, null, Modifier.align(Alignment.TopEnd).size(9.dp),
-                                tint = MaterialTheme.colorScheme.primary)
+                            val description = if (showPremiumIndicator) "Assistente de IA, recurso Premium" else "Assistente de IA"
+                            Icon(Icons.Default.Chat, description, tint = textColor)
+                            if (showPremiumIndicator) {
+                                Icon(Icons.Filled.Star, null, Modifier.align(Alignment.TopEnd).size(9.dp),
+                                    tint = MaterialTheme.colorScheme.primary)
+                            }
                         }
                     }
                 },
@@ -247,7 +256,8 @@ fun HomeScreen(
             StandardBottomBar(
                 itemSelecionado = 0,
                 onItemClick = onNavigate,
-                onAddClick = onAddClick
+                onAddClick = onAddClick,
+                showPremiumIndicator = showPremiumIndicator
             )
         }
     ) { paddingValues ->

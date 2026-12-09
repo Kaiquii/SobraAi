@@ -5,6 +5,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class PremiumNavigationTest {
+    @Test fun premiumIndicatorOnlyAppearsAfterConfirmingFreeAccess() {
+        val cases = listOf(
+            PremiumAccessState.Checking to false,
+            PremiumAccessState.Unavailable to false,
+            PremiumAccessState.Verified(PremiumAccess(false, "free")) to true,
+            PremiumAccessState.Verified(PremiumAccess(true, "subscription")) to false,
+            PremiumAccessState.Verified(PremiumAccess(true, "courtesy")) to false,
+            PremiumAccessState.Verified(PremiumAccess(true, "admin")) to false
+        )
+        for ((access, expected) in cases) {
+            assertEquals(expected, access.showPremiumIndicator, access.toString())
+        }
+    }
+
     @Test fun unpaidAndUnverifiedSessionsKeepTheDailyScreensAndHideExclusiveData() {
         for (access in listOf(PremiumAccessState.Checking, PremiumAccessState.Unavailable,
             PremiumAccessState.Verified(PremiumAccess(false, "free")))) {

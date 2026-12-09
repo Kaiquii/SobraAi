@@ -1,11 +1,12 @@
 "use client";
 
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Diamond, Loader2 } from "lucide-react";
 import Image from "next/image";
 import Link, { useLinkStatus } from "next/link";
 
 import { dashboardNavigation } from "@/components/layout/navigation";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
+import { usePremiumAccess } from "@/features/premium/store/usePremiumAccessStore";
 
 const cardStyles = [
   {
@@ -56,6 +57,7 @@ function CardNavigationStatus() {
 
 export function HomeOverview() {
   const user = useAuthStore((state) => state.user);
+  const { showPremiumIndicator } = usePremiumAccess();
 
   return (
     <div className="flex flex-col gap-7">
@@ -115,12 +117,13 @@ export function HomeOverview() {
                 <div className="flex flex-1 flex-col justify-between p-5">
                   <div>
                     <div
-                      className={`mb-7 flex h-12 w-12 items-center justify-center rounded-lg ${style.icon}`}
+                      className={`relative mb-7 flex h-12 w-12 items-center justify-center rounded-lg ${style.icon}`}
                     >
                       <Icon className="h-6 w-6" />
+                      {item.premium && showPremiumIndicator ? <Diamond role="img" aria-hidden={false} aria-label="Recurso Premium" size={10} className="absolute top-1 right-1 text-violet-600 dark:text-violet-300" /> : null}
                     </div>
                     <h3 className="text-xl font-semibold text-slate-950 dark:text-slate-50">
-                      {item.label}{item.premium ? " · Premium" : ""}
+                      {item.label}
                     </h3>
                     <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
                       {item.text}
