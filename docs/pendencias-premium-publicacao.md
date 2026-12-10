@@ -1,17 +1,30 @@
 # Pendências para publicar o Premium
 
-Última revisão em 09/12/2026. O escopo do lançamento é backend, Admin, Web/PWA e Android. No iPhone, o lançamento inclui Safari e PWA.
+Última revisão em 10/12/2026. O escopo do lançamento é backend, Admin, Web/PWA e Android. No iPhone, o lançamento inclui Safari e PWA.
+
+## Google Play em produção
+
+- [x] API de produção atualizada com a migration 14 e configurada para compras reais do Google Play. A rota pública de versão respondeu HTTP 200 após a atualização. Na Web/PWA, o checkout continua pelo Mercado Pago.
+- [x] Credencial e notificações em tempo real configuradas. O Pub/Sub recebeu as notificações de teste enviadas pela Play Console e a fila estava vazia depois que a API iniciou o consumo.
+- [x] A tela de planos distingue falha de consulta ao SobraAí de falha no Google Play e mantém os benefícios visíveis. O APK de debug foi gerado, os testes JVM passaram e o código compartilhado compilou para Android e para os alvos iOS.
+- [ ] Gerar e assinar o AAB `release` com a chave nova e a correção da tela de planos. O build pode ser feito antes da ativação. Conferir na Play Console se a nova chave está ativa na data prevista, **12/12/2026**. O AAB continua sem envio.
+- [ ] Depois da autorização de envio, subir o AAB à faixa interna. A tela **Assinaturas** confirmou que o catálogo fica bloqueado até o envio de uma versão com Google Play Billing. [Requisito do Google Play](https://developer.android.com/google/play/billing/getting-ready#upload-your-app)
+- [ ] Criar a assinatura `premium` com os planos base `monthly` e `yearly`, ambos com renovação automática. Definir e conferir preços e países de venda no Google Play e ativar os dois planos.
+- [ ] Instalar o AAB pela faixa interna. Em conta Gratuito, conferir preço e período dos dois planos e o botão **Assinar**. Validar confirmação de compra, liberação do Premium no Android e na Web, retorno à tela de origem e status em **Minha assinatura**. Esse fluxo ainda não foi validado de ponta a ponta.
+- [ ] Promover o mesmo AAB aprovado na faixa interna à produção, após autorização. A publicação depende da revisão do Google Play.
+
+[Roteiro de Google Play Billing](../backend/docs/google-play-billing.md) · [Roteiro mobile](../mobile/docs/premium.md)
 
 ## Implementação e evidências locais
 
 - Backend. O acesso distingue Gratuito, assinatura vigente, cortesia permanente e Admin. A migração converte o Premium legado em cortesia e mantém o resumo do Início no Gratuito. A revogação de cortesia preserva a vigência paga. O checkout recupera tentativas inconclusivas e reconhece o início de novos períodos já pagos sem depender de outro webhook.
 - Admin. Os detalhes mostram origem, status, plano, canal e fim do período pago. A concessão e a revogação de cortesia foram integradas.
 - Web/PWA. Os planos mensal e anual usam o checkout hospedado. A confirmação vem do backend. Retomar a mesma compra grava a tela de origem atual, inclusive quando o destino é o Assistente. A tela Minha assinatura apresenta o período pago e permite cancelar a renovação.
-- Android. Os avisos das áreas exclusivas são informativos e ficam sem ação de compra externa. O acesso é consultado ao entrar, restaurar ou desbloquear a sessão e voltar ao primeiro plano.
+- Android. Os avisos das áreas exclusivas são informativos e ficam sem ação de compra externa. A versão da Play Store oferece assinatura pelo Google Play. O acesso é consultado ao entrar, restaurar ou desbloquear a sessão e voltar ao primeiro plano.
 - As verificações locais passaram no backend com PostgreSQL descartável e Mercado Pago simulado, na Web com 144 testes, no Admin com 12 e no Android com 365. O APK debug, o lint e a compilação KMP para os alvos de iOS também passaram.
 - Na retomada da homologação em 09/12/2026, o harness do backend, os dois testes de integração do Premium com PostgreSQL descartável e os 144 testes da Web passaram novamente.
 
-## Publicação da API
+## Histórico de publicação da API
 
 A API `app-financeiro-api:premium-20261208` foi publicada em 08/12/2026 às 17h27, horário de Brasília. O banco continua no mesmo contêiner e o checkout permanece desabilitado.
 

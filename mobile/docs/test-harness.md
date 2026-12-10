@@ -14,6 +14,12 @@ O Android é a referência para a Web mobile e o PWA. Em mudanças de interface,
 Os grupos abaixo usam o Gradle Wrapper. `harnessVerify` é a verificação local
 padrão e não inicia emuladores/simuladores, instala apps ou publica releases.
 
+### Validação do AAB da Google Play
+
+Antes de cada publicação, compare os recursos disponíveis nos APKs Android e nas versões de teste com o AAB `release` instalado pela faixa interna. Registre o `versionCode`, as variantes e faixas comparadas, os fluxos conferidos e as divergências. Confira também as flags e integrações usadas em produção. Qualquer recurso ausente ou desativado bloqueia a promoção. Após validar a paridade, promova o mesmo AAB, conforme as [regras de publicação](../rules.md#publicação-android-na-google-play).
+
+Quando a entrega incluir o Premium da Play Store, use contas de teste de licença para conferir no AAB da faixa interna o botão **Assinar**, os planos mensal e anual, a aprovação e a compra pendente, a restauração, a renovação e o cancelamento. Confira o acesso na mesma conta na Web e no app após a confirmação do backend e o reconhecimento no Android de uma assinatura vigente comprada na Web. Registre os resultados antes de aprovar a promoção. [Teste do Google Play Billing](https://developer.android.com/google/play/billing/test)
+
 `harnessKmp` inclui também `:designSystem`: compila os componentes visuais comuns
 para Android, `iosArm64` e `iosSimulatorArm64`. Os testes JVM continuam em `:app`,
 `:shared` e `:sharedUi`; os testes Apple de `shared`/`sharedUi` são compilados,

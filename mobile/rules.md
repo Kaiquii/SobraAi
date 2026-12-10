@@ -24,6 +24,14 @@ O Android é a referência visual e de interação para a Web mobile e o PWA. Ao
 
 ## Implementação nas duas plataformas
 
+### Publicação Android na Google Play
+
+- Todo recurso do SobraAí disponível para uso em qualquer APK Android (`debug`, `direct` ou outra variante) ou versão Android de teste deve estar disponível no AAB de produção da Google Play. A regra vale para recursos novos e existentes, inclusive os controlados por variante, flags, configuração remota ou integração externa. Bloqueie a publicação se algum desses recursos estiver ausente, oculto, desativado ou indisponível na configuração de produção.
+- A faixa interna deve receber o AAB `release` candidato à produção. Compare seus recursos com os APKs e as versões de teste, valide os fluxos e promova o mesmo artefato, com o mesmo `versionCode` e os mesmos recursos habilitados. Se o binário ou a configuração que afeta a disponibilidade de um recurso mudar, repita a verificação dos fluxos afetados antes da promoção.
+- Quando a Google Play exigir uma integração diferente, forneça no AAB o fluxo equivalente para o usuário. A entrega fica bloqueada até que ele funcione na faixa interna.
+- O Premium da versão Google Play deve oferecer **Assinar** dentro do app pelo Google Play Billing. A Web/PWA usa o Mercado Pago. Nos dois canais, o backend confirma a compra e aplica o acesso à mesma conta SobraAí. Valide o fluxo de assinatura na faixa interna antes da promoção.
+- O fluxo de assinatura no Android e na Web mobile deve ter os mesmos pontos de entrada, benefícios, ordem dos planos, estados da compra e retorno à tela de origem. Preserve a paleta de cada plataforma e use a interface de pagamento e o preço efetivo do respectivo provedor.
+
 ### Política Git: somente main
 
 Não criar branches, inclusive temporárias, auxiliares, `codex/` ou por worktree.

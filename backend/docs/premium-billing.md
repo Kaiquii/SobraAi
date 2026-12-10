@@ -1,5 +1,7 @@
 # Cobrança Premium na Web e no PWA
 
+O [Google Play Billing no Android](google-play-billing.md) usa o mesmo acesso Premium da conta, com confirmação e gerenciamento pelo Google Play.
+
 O catálogo do backend oferece o Premium mensal por R$ 14,90 a cada mês e o anual por R$ 149,90 a cada 12 meses. Cada tentativa registra o plano, o preço, a conta autenticada, o canal e uma origem interna reconhecida. Durante 30 minutos, um novo clique em **Assinar** para a mesma oferta reutiliza o checkout existente. Ao escolher outro plano ou depois desse prazo, a API só substitui a tentativa se confirmar que o checkout anterior não tem fatura e se seu encerramento for confirmado pelo Mercado Pago. Nenhuma tentativa é encerrada ao consultar a tela ou sair do navegador. Uma assinatura autorizada, uma fatura em andamento ou acesso Premium vigente bloqueiam uma nova compra.
 
 ## Configuração

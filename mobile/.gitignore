@@ -26,6 +26,7 @@ DerivedData/
 *.aab
 
 # Chaves privadas e perfis de assinatura
+/.signing/
 *.jks
 *.keystore
 *.p12

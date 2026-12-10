@@ -23,7 +23,7 @@ const accessLabels = {
   subscription: "Assinatura Premium",
 };
 const subscriptionLabels = new Map([
-  ["active", "Ativa"], ["paused", "Pausada"],
+  ["active", "Ativa"], ["paused", "Pausada"], ["grace_period", "Em período de tolerância"], ["expired", "Encerrada"],
   ["canceled", "Renovação cancelada"], ["rejected", "Pagamento recusado"], ["past_due", "Pagamento em atraso"],
   ["refunded", "Pagamento estornado"], ["charged_back", "Pagamento em contestação"], ["disputed", "Pagamento em contestação"],
 ]);
@@ -37,6 +37,7 @@ export function PremiumSubscriptionView() {
   const [canceled, setCanceled] = useState(false);
   const access = overview?.access;
   const subscription = access?.subscription;
+  const googlePlay = subscription?.provider === "google_play";
   const hasSubscriptionDetails = subscription && subscription.status !== "pending" &&
     (subscription.status !== "canceled" || Boolean(subscription.paid_until));
   const checkout = overview?.checkout;
@@ -92,14 +93,17 @@ export function PremiumSubscriptionView() {
           {subscription && hasSubscriptionDetails ? <dl className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-800">
             <div><dt className="text-slate-600 dark:text-slate-300">Plano</dt><dd className="font-semibold">{subscription.plan === "monthly" ? "Mensal" : "Anual"}</dd></div>
             <div><dt className="text-slate-600 dark:text-slate-300">Status</dt><dd className="font-semibold">{subscriptionLabels.get(subscription.status) ?? subscription.status}</dd></div>
-            <div><dt className="text-slate-600 dark:text-slate-300">Canal de cobrança</dt><dd className="font-semibold">{subscription.provider === "mercado_pago" ? "Mercado Pago" : subscription.provider}</dd></div>
+            <div><dt className="text-slate-600 dark:text-slate-300">Canal de cobrança</dt><dd className="font-semibold">{googlePlay ? "Google Play" : subscription.provider === "mercado_pago" ? "Mercado Pago" : subscription.provider}</dd></div>
             <div><dt className="text-slate-600 dark:text-slate-300">Fim do período pago</dt><dd className="font-semibold">{subscription.paid_until ? (
               <time dateTime={subscription.paid_until}>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(subscription.paid_until))}</time>
             ) : "Sem período pago"}</dd></div>
           </dl> : null}
 
           {checkout?.status === "creating" ? <Alert>O Mercado Pago ainda está confirmando a criação do checkout.</Alert> : null}
-          {hasSubscriptionDetails && !overview?.available ? <Alert>O gerenciamento da assinatura está temporariamente indisponível.</Alert> : null}
+          {hasSubscriptionDetails && !googlePlay && !overview?.available ? <Alert>O gerenciamento da assinatura está temporariamente indisponível.</Alert> : null}
+          {googlePlay && subscription.status !== "expired" ? (
+            <a className={buttonClassName({ variant: "secondary" })} href="https://play.google.com/store/account/subscriptions?sku=premium&package=br.com.sobraai.app">Gerenciar no Google Play</a>
+          ) : null}
           {canCheckStatus || canCancel || !access.has_access ? <div className="flex flex-wrap gap-2">
             {canCheckStatus ? <Link className={buttonClassName({ variant: "secondary" })} href={premiumReturnHref(checkout.id)}>Consultar checkout</Link> : null}
             {canCancel ? <Button variant="secondary" onClick={() => { setActionError(false); setConfirming(true); }}>Cancelar renovação</Button> : null}

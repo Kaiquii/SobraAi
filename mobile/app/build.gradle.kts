@@ -45,13 +45,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
-        buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", "false")
+        buildConfigField("boolean", "USE_HOSTED_PREMIUM_CHECKOUT", "false")
     }
 
     buildTypes {
-        debug {
-            buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", "true")
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -63,7 +60,7 @@ android {
         create("direct") {
             initWith(getByName("release"))
             matchingFallbacks.add("release")
-            buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", "true")
+            buildConfigField("boolean", "USE_HOSTED_PREMIUM_CHECKOUT", "true")
         }
     }
     compileOptions {
@@ -111,4 +108,5 @@ dependencies {
     implementation("androidx.exifinterface:exifinterface:1.4.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.google.android.play:integrity:1.6.0")
+    implementation("com.android.billingclient:billing-ktx:8.1.0")
 }

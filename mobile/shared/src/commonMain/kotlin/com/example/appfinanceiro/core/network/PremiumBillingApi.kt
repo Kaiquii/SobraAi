@@ -12,7 +12,8 @@ data class PremiumPlan(
     val id: String,
     @SerialName("amount_cents") val amountCents: Long,
     val months: Int,
-    val currency: String
+    val currency: String,
+    val formattedPrice: String? = null
 )
 
 @Serializable
@@ -54,6 +55,22 @@ class PremiumBillingApi(private val transport: ApiTransport) {
             body = FinanceJson.encodeToString(HostedCheckoutRequest(plan, origin = "profile", channel = "web"))
         )
 
+    suspend fun googlePlayOffer(token: String): PlayBillingOffer =
+        transport.request("GET", "api/premium/google-play", authorization = "Bearer $token")
+
+    suspend fun reservePlayCheckout(token: String, plan: String): PlayCheckoutReference =
+        transport.request("POST", "api/premium/google-play/checkout", authorization = "Bearer $token",
+            body = FinanceJson.encodeToString(PlayPlanRequest(plan)))
+
+    suspend fun confirmPlayCheckout(token: String, purchaseToken: String): PremiumAccess =
+        transport.request("POST", "api/premium/google-play/confirm", authorization = "Bearer $token",
+            body = FinanceJson.encodeToString(PlayPurchaseRequest(purchaseToken)))
+
+    suspend fun releasePlayCheckout(token: String, reference: PlayCheckoutReference) {
+        transport.request<kotlinx.serialization.json.JsonObject>("POST", "api/premium/google-play/release",
+            authorization = "Bearer $token", body = FinanceJson.encodeToString(reference))
+    }
+
     // The purchase runs in the provider's hosted web checkout, even when it starts in Android.
     @Serializable
     private data class HostedCheckoutRequest(
@@ -62,3 +79,26 @@ class PremiumBillingApi(private val transport: ApiTransport) {
         val channel: String
     )
 }
+
+@Serializable
+data class PlayBillingOffer(
+    val access: PremiumAccess,
+    val available: Boolean,
+    @SerialName("product_id") val productId: String
+)
+
+@Serializable
+data class PlayCheckoutReference(@SerialName("account_reference") val value: String)
+
+@Serializable
+private data class PlayPlanRequest(val plan: String)
+
+@Serializable
+private data class PlayPurchaseRequest(@SerialName("purchase_token") val value: String)
+
+interface PlayPremiumCheckout {
+    suspend fun plans(productId: String): List<PremiumPlan>
+    suspend fun purchase(sessionToken: String, productId: String, planId: String): PlayCheckoutResult
+}
+
+enum class PlayCheckoutResult { Confirmed, Pending, Canceled }

@@ -77,5 +77,13 @@ func LoadAccess(db *gorm.DB, userID uint) (Access, error) {
 			}
 		}
 	}
+	playSubscription, err := googlePlaySubscription(db, userID, record.Now)
+	if err != nil {
+		return Access{}, err
+	}
+	if playSubscription != nil && (subscription == nil ||
+		(!subscription.paidAt(record.Now) && (playSubscription.paidAt(record.Now) || playSubscription.Status != "expired"))) {
+		subscription = playSubscription
+	}
 	return resolveAccess(record.Role, record.CourtesyActive, subscription, record.Now), nil
 }

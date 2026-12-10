@@ -68,10 +68,16 @@ internal val PremiumSubscription.hasDisplayableDetails: Boolean
     get() = status != "pending" && (status != "canceled" || paidUntil != null)
 
 internal val PremiumAccess.canSubscribe: Boolean
-    get() = !hasAccess && subscription?.status != "active" && subscription?.status != "paused"
+    get() {
+        val current = subscription
+        return !hasAccess && current?.status !in setOf("active", "paused", "grace_period") &&
+            !(current?.provider == "google_play" && current.status == "pending")
+    }
 
 private val subscriptionLabels = mapOf(
     "active" to "Ativa",
+    "grace_period" to "Em período de tolerância",
+    "expired" to "Encerrada",
     "paused" to "Pausada",
     "canceled" to "Renovação cancelada",
     "rejected" to "Pagamento recusado",
@@ -88,7 +94,8 @@ internal fun PremiumSubscriptionScreen(
     onRetry: () -> Unit,
     onNavigate: (Int) -> Unit,
     onAdd: () -> Unit,
-    onSubscribe: (() -> Unit)? = null
+    onSubscribe: (() -> Unit)? = null,
+    onManageGooglePlay: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -124,7 +131,7 @@ internal fun PremiumSubscriptionScreen(
                         "Não foi possível consultar seu acesso.", onRetry = onRetry
                     )
                     is PremiumAccessState.Verified -> {
-                        PremiumAccessCard(access.access, onSubscribe)
+                        PremiumAccessCard(access.access, onSubscribe, onManageGooglePlay)
                         if (access.showPremiumIndicator) PremiumBenefits(twoColumns)
                     }
                 }
@@ -134,7 +141,7 @@ internal fun PremiumSubscriptionScreen(
 }
 
 @Composable
-private fun PremiumAccessCard(access: PremiumAccess, onSubscribe: (() -> Unit)?) {
+private fun PremiumAccessCard(access: PremiumAccess, onSubscribe: (() -> Unit)?, onManageGooglePlay: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     PremiumCard(borderColor = colors.outlineVariant) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -153,6 +160,13 @@ private fun PremiumAccessCard(access: PremiumAccess, onSubscribe: (() -> Unit)?)
         access.subscription?.takeIf { it.hasDisplayableDetails }?.let { subscription ->
             HorizontalDivider(color = colors.outlineVariant)
             SubscriptionDetails(subscription)
+            if (subscription.provider == "google_play" && subscription.status != "expired") {
+                androidx.compose.material3.TextButton(onClick = onManageGooglePlay) { Text("Gerenciar no Google Play") }
+            }
+        }
+        val current = access.subscription
+        if (current?.provider == "google_play" && current.status == "pending") {
+            Text("Pagamento pendente no Google Play.", color = colors.onSurfaceVariant)
         }
         if (access.canSubscribe && onSubscribe != null) {
             SettingsPrimaryButton(label = "Ver planos e preços", onClick = onSubscribe)
@@ -174,7 +188,11 @@ private fun SubscriptionDetails(subscription: PremiumSubscription) {
                 Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            val provider = if (subscription.provider == "mercado_pago") "Mercado Pago" else subscription.provider
+            val provider = when (subscription.provider) {
+                "mercado_pago" -> "Mercado Pago"
+                "google_play" -> "Google Play"
+                else -> subscription.provider
+            }
             SubscriptionField("Canal de cobrança", provider, Modifier.weight(1f))
             SubscriptionField("Fim do período pago", paidUntilLabel(subscription.paidUntil), Modifier.weight(1f))
         }

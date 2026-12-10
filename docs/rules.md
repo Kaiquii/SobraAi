@@ -25,6 +25,8 @@ Use o Android como referência visual e de interação para a Web mobile e o PWA
 
 ## Ajustes de backend antes do frontend
 
+Recursos que dependem de configuração da API ou de um provedor externo devem ser validados com a configuração efetiva de produção. A publicação Android fica bloqueada se qualquer recurso disponível em APK ou versão de teste estiver ausente ou desativado no candidato a produção da Google Play. Aplique a [regra de publicação e promoção do AAB](../mobile/rules.md#publicação-android-na-google-play).
+
 Quando uma tarefa de Web, Admin ou Mobile depender de uma mudança nos dados, no comportamento ou no contrato da API, implemente e valide a mudança correspondente no backend antes de integrar o frontend. Carregue as regras dos projetos envolvidos e preserve a compatibilidade com os demais consumidores.
 
 O frontend deve consumir a API para operações cuja correção depende dos dados ou das regras do servidor. São proibidos contornos como simular respostas ausentes, duplicar regras de negócio do backend ou baixar todas as páginas para reproduzir filtros e ordenação que a API deve aplicar antes de paginar.

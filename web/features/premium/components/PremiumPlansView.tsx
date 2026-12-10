@@ -33,8 +33,10 @@ export function PremiumPlansView({ origin, openAssistant }: { origin: PremiumOri
   const [blockedCheckoutHref, setBlockedCheckoutHref] = useState<string | null>(null);
   const current = overview?.checkout;
   const hasAccess = overview?.access.has_access;
+  const subscription = overview?.access.subscription;
+  const playPurchaseOpen = subscription?.provider === "google_play" && ["pending", "active", "paused", "grace_period"].includes(subscription.status);
   const canPurchase = overview?.available && !hasAccess &&
-    current?.status !== "creating" && current?.status !== "active" && current?.status !== "paused";
+    !playPurchaseOpen && current?.status !== "creating" && current?.status !== "active" && current?.status !== "paused";
   const monthlyPlan = overview?.plans.find((plan) => plan.id === "monthly" && plan.months === 1);
 
   async function startCheckout(plan: PremiumPlanId) {
@@ -102,6 +104,7 @@ export function PremiumPlansView({ origin, openAssistant }: { origin: PremiumOri
       ) : null}
       {overview && !hasAccess && !overview.available ? <Alert>As assinaturas estão temporariamente indisponíveis.</Alert> : null}
       {hasAccess ? <Alert variant="success">Sua conta já tem acesso Premium.</Alert> : null}
+      {playPurchaseOpen && !hasAccess ? <Alert>Confira sua assinatura no Google Play antes de iniciar outra compra.</Alert> : null}
       {current?.status === "creating" ? (
         <Alert className="flex flex-wrap items-center justify-between gap-2">
           O Mercado Pago está preparando a página de pagamento.

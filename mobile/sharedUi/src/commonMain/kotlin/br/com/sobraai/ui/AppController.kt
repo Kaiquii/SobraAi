@@ -53,7 +53,7 @@ class AppController(
     private val mutablePremiumAccess = MutableStateFlow<PremiumAccessState>(PremiumAccessState.Checking)
     internal val premiumAccess = mutablePremiumAccess.asStateFlow()
     private val mutableForegroundRevision = MutableStateFlow(0)
-    internal val foregroundRevision = mutableForegroundRevision.asStateFlow()
+    val foregroundRevision = mutableForegroundRevision.asStateFlow()
     private var premiumOperation: Job? = null
     private var token: String? = null
     private var email = ""
@@ -114,7 +114,7 @@ class AppController(
         if (state.route == AppRoute.Home) refreshPremiumAccess()
     }
 
-    internal fun refreshPremiumAccess() {
+    fun refreshPremiumAccess() {
         val sessionToken = token ?: return
         if (mutable.value.route != AppRoute.Home || background || premiumOperation?.isActive == true) return
         val request = premiumRequest ?: return

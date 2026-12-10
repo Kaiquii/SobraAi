@@ -30,6 +30,8 @@ Somente o usuário inicia, reinicia e controla os servidores da aplicação. A i
 
 ## Ajustes entre backend e frontend
 
+Todo recurso do SobraAí disponível para uso em um APK Android ou em uma versão Android de teste deve estar disponível na versão de produção da Google Play. Qualquer ausência ou desativação bloqueia a publicação. Valide na faixa interna o mesmo AAB `release` que será promovido, conforme as [regras de publicação Android](mobile/rules.md#publicação-android-na-google-play).
+
 As [regras comuns](docs/rules.md) são carregadas pelo harness em todos os projetos. Quando uma entrega exigir mudanças na API, implemente e valide o backend antes de integrar o frontend. Novos documentos Markdown globais ficam em `docs/`.
 
 ## Git e preservação

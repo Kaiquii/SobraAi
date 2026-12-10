@@ -92,6 +92,7 @@ private fun SignedInScreens(services: UiServices) {
     var expenseId by rememberSaveable { mutableIntStateOf(0) }
     var pendingPremium by rememberSaveable { mutableStateOf<String?>(null) }
     var premiumOrigin by rememberSaveable { mutableStateOf(Screen.Profile.name) }
+    var premiumDestination by rememberSaveable { mutableStateOf<String?>(null) }
     val access by services.controller.premiumAccess.collectAsState()
     val selected = Screen.valueOf(screen)
     val billing = services.premiumBilling
@@ -106,6 +107,7 @@ private fun SignedInScreens(services: UiServices) {
         screen = destination.name
     }
     fun navigate(destination: Screen, isTab: Boolean) {
+        premiumDestination = null
         if (destination.premiumArea != null && !access.isAllowed) {
             pendingPremium = destination.name
             services.controller.refreshPremiumAccess()
@@ -117,6 +119,7 @@ private fun SignedInScreens(services: UiServices) {
     fun open(destination: Screen) = navigate(destination, isTab = false)
     fun openPremiumDetails() {
         premiumOrigin = visible.name
+        premiumDestination = pendingPremium ?: selected.takeIf { it.premiumArea != null }?.name
         pendingPremium = null
         screen = Screen.PremiumSubscription.name
         services.controller.refreshPremiumAccess()
@@ -124,7 +127,7 @@ private fun SignedInScreens(services: UiServices) {
     fun back() {
         screen = when (Screen.valueOf(screen)) {
             Screen.PremiumPlans -> if (billing == null) premiumOrigin else Screen.PremiumSubscription.name
-            Screen.PremiumSubscription -> premiumOrigin
+            Screen.PremiumSubscription -> premiumOrigin.also { premiumDestination = null }
             else -> parent
         }
     }
@@ -135,6 +138,15 @@ private fun SignedInScreens(services: UiServices) {
         val destination = pendingPremium?.let { Screen.valueOf(it) } ?: return@LaunchedEffect
         pendingPremium = null
         show(destination, isTab = destination == Screen.Reports)
+    }
+    LaunchedEffect(access.isAllowed, selected, premiumDestination) {
+        if (!access.isAllowed || selected !in setOf(Screen.PremiumPlans, Screen.PremiumSubscription)) return@LaunchedEffect
+        val destination = premiumDestination?.let { Screen.valueOf(it) } ?: Screen.PremiumSubscription
+        if (selected == Screen.PremiumPlans || premiumDestination != null) {
+            parent = premiumOrigin
+            screen = destination.name
+        }
+        premiumDestination = null
     }
     val models = remember(services) { PresentationStore() }
     DisposableEffect(models) { onDispose { models.close() } }
@@ -172,7 +184,8 @@ private fun SignedInScreens(services: UiServices) {
             Screen.Help -> AjudaScreen(::back)
             Screen.PremiumSubscription -> PremiumSubscriptionScreen(
                 access, ::back, services.controller::refreshPremiumAccess, ::tab, ::add,
-                onSubscribe = if (billing == null) null else ({ screen = Screen.PremiumPlans.name })
+                onSubscribe = if (billing == null) null else ({ screen = Screen.PremiumPlans.name }),
+                onManageGooglePlay = { services.native.openLink("https://play.google.com/store/account/subscriptions?sku=premium&package=br.com.sobraai.app") }
             )
             Screen.PremiumPlans -> if (billing != null) PremiumPlansScreen(services, billing, access, ::back, ::tab, ::add)
         }

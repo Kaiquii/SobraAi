@@ -24,7 +24,7 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	}
 	// Exercise upgrade from migration 6 with the original text category contract.
 	if err := db.Transaction(func(tx *gorm.DB) error {
-		return tx.Exec("ALTER TABLE investments DROP COLUMN category_id; DROP TABLE investment_categories, premium_courtesies, premium_subscriptions, premium_billing_invoices, premium_checkout_attempts; DELETE FROM schema_migrations WHERE version >= 7").Error
+		return tx.Exec("ALTER TABLE investments DROP COLUMN category_id; DROP TABLE investment_categories, premium_courtesies, premium_subscriptions, premium_billing_invoices, premium_checkout_attempts, premium_google_play_purchases; DELETE FROM schema_migrations WHERE version >= 7").Error
 	}); err != nil {
 		t.Fatal(err)
 	}

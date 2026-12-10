@@ -164,6 +164,13 @@ func (mp mercadoPago) startCheckout(db *gorm.DB, userID uint, email string, requ
 		if access.HasAccess {
 			return errBillingConflict
 		}
+		playOpen, err := googlePlayPurchaseOpen(tx, userID)
+		if err != nil {
+			return err
+		}
+		if playOpen {
+			return errBillingConflict
+		}
 		var open billingAttempt
 		err = tx.Where("user_id = ? AND status IN ?", userID, []string{"creating", "pending", "active", "paused"}).Take(&open).Error
 		switch {
@@ -322,7 +329,11 @@ func CanDeleteAccount(tx *gorm.DB, userID uint) (bool, error) {
 	var open bool
 	err := tx.Raw(`SELECT EXISTS (SELECT 1 FROM premium_checkout_attempts
 		WHERE user_id = ? AND status IN ('creating', 'pending', 'active', 'paused'))`, userID).Scan(&open).Error
-	return !open, err
+	if err != nil || open {
+		return false, err
+	}
+	playOpen, err := googlePlayPurchaseOpen(tx, userID)
+	return !playOpen, err
 }
 
 func applyProviderSubscription(tx *gorm.DB, attempt *billingAttempt, provider providerSubscription) error {

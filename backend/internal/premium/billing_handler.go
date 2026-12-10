@@ -15,6 +15,10 @@ import (
 )
 
 func registerBillingRoutes(group *gin.RouterGroup) {
+	group.GET("/google-play", googlePlayOffer)
+	group.POST("/google-play/checkout", googlePlayCheckout)
+	group.POST("/google-play/confirm", googlePlayConfirm)
+	group.POST("/google-play/release", googlePlayRelease)
 	group.GET("/billing", getBilling)
 	group.POST("/checkout", createCheckout)
 	group.GET("/checkout/:id", getCheckout)

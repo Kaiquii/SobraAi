@@ -62,6 +62,7 @@ func init() {
 		{Version: 11, Name: "add_premium_access", Checksum: "d4944886ac9552af5ab1582a1ee91d9d36503a0538781248e6ab9a7f108def37", Up: addPremiumAccess},
 		{Version: 12, Name: "add_premium_billing", Checksum: "47d55576d0d5f6d8b0ef3b19078ae4e5d2c29442844209f9189d5c4760fea7d5", Up: addPremiumBilling},
 		{Version: 13, Name: "add_premium_checkout_recovery", Checksum: "7c65fee945d37de728e1fba6dab5f4cb8782e139c769d916b5a3b6310c4e679e", Up: addPremiumCheckoutRecovery},
+		{Version: 14, Name: "add_google_play_purchases", Checksum: googlePlayChecksum(), Up: addGooglePlayPurchases},
 	}
 }
 

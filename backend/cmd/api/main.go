@@ -39,6 +39,9 @@ func main() {
 	if err := auth.ConfigureEmailSenderFromEnv(); err != nil {
 		log.Fatalf("Configuracao de e-mail invalida: %v", err)
 	}
+	if err := premium.ConfigureGooglePlayFromEnv(); err != nil {
+		log.Fatalf("Configuracao do Google Play invalida: %v", err)
+	}
 
 	database.Connect()
 
@@ -48,6 +51,7 @@ func main() {
 
 	activityContext, stopActivityTracking := context.WithCancel(context.Background())
 	activityTrackingDone := auth.StartUserActivityTracking(activityContext, database.DB, 30*time.Second)
+	playNotificationsDone := premium.StartGooglePlayNotifications(activityContext, database.DB)
 
 	if err := os.MkdirAll(uploads.Dir(), 0755); err != nil {
 		log.Fatalf("Erro ao preparar pasta de uploads: %v", err)
@@ -57,6 +61,7 @@ func main() {
 	serverErr := runServer(router)
 
 	stopActivityTracking()
+	<-playNotificationsDone
 	if err := <-activityTrackingDone; err != nil {
 		log.Printf("Erro ao realizar flush final de atividade: %v", err)
 	}

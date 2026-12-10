@@ -22,6 +22,7 @@ import com.example.appfinanceiro.core.designsystem.components.StandardBottomBar
 import com.example.appfinanceiro.core.network.PremiumBillingApi
 import com.example.appfinanceiro.core.network.PremiumBillingOverview
 import com.example.appfinanceiro.core.network.PremiumPlan
+import com.example.appfinanceiro.core.network.PlayCheckoutResult
 import com.example.appfinanceiro.feature.perfil.components.SettingsPrimaryButton
 import com.example.appfinanceiro.feature.perfil.components.SettingsTopBar
 import kotlinx.coroutines.CancellationException
@@ -51,16 +52,30 @@ internal fun PremiumPlansScreen(
     var revision by remember { mutableIntStateOf(0) }
     var loading by remember(token) { mutableStateOf(true) }
     var overview by remember(token) { mutableStateOf<PremiumBillingOverview?>(null) }
-    var loadFailed by remember(token) { mutableStateOf(false) }
+    var loadError by remember(token) { mutableStateOf<String?>(null) }
     var submitting by remember(token) { mutableStateOf<String?>(null) }
     var checkoutError by remember(token) { mutableStateOf<String?>(null) }
+    var playProduct by remember(token) { mutableStateOf<String?>(null) }
+    val play = services.playPremiumCheckout
+    val paymentChannel = if (play == null) "Mercado Pago" else "Google Play"
 
-    LaunchedEffect(token, revision, foregroundRevision, billing) {
+    LaunchedEffect(token, revision, foregroundRevision, billing, play) {
         val account = token ?: return@LaunchedEffect
         loading = true
-        loadFailed = false
+        loadError = null
+        var loadingPlayCatalog = false
         try {
-            val latest = billing.getOverview(account)
+            val latest = if (play == null) billing.getOverview(account) else {
+                val offer = billing.googlePlayOffer(account)
+                playProduct = offer.productId
+                val accountOverview = PremiumBillingOverview(offer.access, offer.available, emptyList())
+                if (!offer.available || offer.access.hasAccess) {
+                    accountOverview
+                } else {
+                    loadingPlayCatalog = true
+                    accountOverview.copy(plans = play.plans(offer.productId))
+                }
+            }
             ensureActive()
             if (services.session.token.first() == account) overview = latest
         } catch (failure: CancellationException) {
@@ -68,7 +83,9 @@ internal fun PremiumPlansScreen(
         } catch (_: SessionExpiredException) {
             if (services.session.token.first() == account) services.controller.logout("Sua sessão expirou. Entre novamente.")
         } catch (_: Exception) {
-            loadFailed = true
+            ensureActive()
+            loadError = if (loadingPlayCatalog) "Não foi possível carregar os planos do Google Play."
+            else "Não foi possível consultar sua assinatura no SobraAí."
         } finally {
             loading = false
         }
@@ -77,8 +94,9 @@ internal fun PremiumPlansScreen(
     val latest = overview
     val hasAccess = access.isAllowed || latest?.access?.hasAccess == true
     val checkoutStatus = latest?.checkout?.status
-    val canPurchase = latest?.available == true && !hasAccess && !loading && !loadFailed &&
-        checkoutStatus !in setOf("creating", "active", "paused")
+    val playStatus = latest?.access?.subscription?.takeIf { it.provider == "google_play" }?.status
+    val canPurchase = latest?.available == true && !hasAccess && !loading && loadError == null &&
+        checkoutStatus !in setOf("creating", "active", "paused") && playStatus !in setOf("pending", "paused", "active", "grace_period")
 
     fun startCheckout(plan: PremiumPlan) {
         val account = token ?: return
@@ -87,6 +105,20 @@ internal fun PremiumPlansScreen(
         checkoutError = null
         scope.launch {
             try {
+                if (play != null) {
+                    val product = playProduct ?: return@launch
+                    val result = play.purchase(account, product, plan.id)
+                    if (services.session.token.first() != account) return@launch
+                    when (result) {
+                        PlayCheckoutResult.Confirmed -> {
+                            services.controller.refreshPremiumAccess()
+                        }
+                        PlayCheckoutResult.Pending -> checkoutError = "Pagamento pendente. O Premium será liberado após a confirmação."
+                        PlayCheckoutResult.Canceled -> checkoutError = "Compra cancelada. Você pode escolher um plano quando quiser."
+                    }
+                    revision++
+                    return@launch
+                }
                 val checkout = billing.startCheckout(account, plan.id)
                 ensureActive()
                 if (services.session.token.first() != account) return@launch
@@ -108,7 +140,7 @@ internal fun PremiumPlansScreen(
                         "O Mercado Pago ainda está preparando o checkout. Tente novamente em instantes."
                     failure is ApiResponseException && failure.statusCode == 409 ->
                         "Confira Minha assinatura antes de escolher outro plano."
-                    else -> "Não foi possível abrir o Mercado Pago. Tente novamente."
+                    else -> "Não foi possível concluir a compra pelo $paymentChannel. Tente novamente."
                 }
                 revision++
                 services.controller.refreshPremiumAccess()
@@ -141,7 +173,7 @@ internal fun PremiumPlansScreen(
             ) {
                 when {
                     hasAccess -> Text("Sua conta já tem acesso Premium.")
-                    loadFailed -> AppDataErrorBanner("Não foi possível consultar os planos.", onRetry = { revision++ })
+                    loadError != null -> AppDataErrorBanner(loadError.orEmpty(), onRetry = { revision++ })
                     loading && latest == null -> Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -153,35 +185,39 @@ internal fun PremiumPlansScreen(
                 checkoutError?.let {
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                 }
-                if (latest != null && !hasAccess) {
+                if (latest != null && !hasAccess && loadError == null) {
                     if (!latest.available) Text("As assinaturas estão temporariamente indisponíveis.")
                     if (checkoutStatus == "creating") {
                         Text("O Mercado Pago está preparando a página de pagamento.")
                         TextButton(onClick = { revision++ }, enabled = !loading) { Text("Consultar checkout") }
                     }
                     val plans = latest.plans
-                        .filter { it.id in setOf("monthly", "yearly") && it.amountCents > 0 && it.months > 0 && it.currency == "BRL" }
+                        .filter { it.id in setOf("monthly", "yearly") && it.amountCents > 0 && it.months > 0 }
                         .sortedBy { it.id != "monthly" }
-                    if (plans.isEmpty() && latest.available) Text("Nenhum plano está disponível no momento.")
+                    if (plans.isEmpty() && latest.available) {
+                        Text(if (play == null) "Nenhum plano está disponível no momento."
+                        else "Nenhum plano está disponível no Google Play para esta conta.")
+                    }
                     if (plans.isNotEmpty()) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Outlined.Lock, contentDescription = null, Modifier.size(18.dp),
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text(
-                                "Pagamento pelo Mercado Pago. A renovação é automática e pode ser cancelada em Minha assinatura no site do SobraAí.",
+                                if (play == null) "Pagamento pelo Mercado Pago. A renovação é automática e pode ser cancelada no site do SobraAí."
+                                else "Pagamento pelo Google Play. A renovação é automática e pode ser cancelada nas suas assinaturas do Google Play.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         val monthly = plans.firstOrNull { it.id == "monthly" }
                         for (plan in plans) {
-                            PremiumPlanCard(plan, plan.savingsAgainst(monthly), canPurchase, submitting) {
+                            PremiumPlanCard(plan, plan.savingsAgainst(monthly), canPurchase, submitting, paymentChannel) {
                                 startCheckout(plan)
                             }
                         }
                     }
-                    PremiumBenefits(twoColumns)
                 }
+                if (!hasAccess && (latest != null || loadError != null)) PremiumBenefits(twoColumns)
                 TextButton(onClick = onBack) { Text("Minha assinatura") }
             }
         }
@@ -195,6 +231,7 @@ private fun PremiumPlanCard(
     savings: Long,
     canPurchase: Boolean,
     submitting: String?,
+    paymentChannel: String,
     onSubscribe: () -> Unit,
 ) {
     val annual = plan.id == "yearly"
@@ -203,7 +240,7 @@ private fun PremiumPlanCard(
     PremiumCard(borderColor = if (savings > 0) colors.onPrimaryContainer else colors.outlineVariant) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(name, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            if (savings > 0) {
+            if (savings > 0 && plan.currency == "BRL") {
                 Surface(shape = RoundedCornerShape(16.dp), color = colors.primaryContainer, contentColor = colors.onPrimaryContainer) {
                     Text("Economize ${formatCurrency(savings / 100.0)}", Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
@@ -212,7 +249,7 @@ private fun PremiumPlanCard(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(formatCurrency(plan.amountCents / 100.0), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(plan.formattedPrice ?: formatCurrency(plan.amountCents / 100.0), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 val interval = when (plan.months) {
                     1 -> "por mês"
                     12 -> "por ano"
@@ -228,7 +265,7 @@ private fun PremiumPlanCard(
         }
         if (canPurchase || submitting != null) {
             SettingsPrimaryButton(
-                label = if (submitting == plan.id) "Abrindo Mercado Pago…" else "Assinar plano ${name.lowercase()}",
+                label = if (submitting == plan.id) "Pagamento pelo $paymentChannel…" else "Assinar plano ${name.lowercase()}",
                 onClick = onSubscribe,
                 enabled = canPurchase && submitting == null
             )

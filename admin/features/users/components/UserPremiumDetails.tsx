@@ -15,6 +15,8 @@ const accessSources: Record<PremiumAccess["source"], string> = {
 const subscriptionStatuses = new Map([
   ["active", "Ativa"],
   ["pending", "Pendente"],
+  ["paused", "Pausada"],
+  ["grace_period", "Em período de tolerância"],
   ["canceled", "Cancelada"],
   ["expired", "Expirada"],
   ["past_due", "Pagamento em atraso"],
@@ -23,6 +25,7 @@ const subscriptionStatuses = new Map([
 ]);
 
 const providers = new Map([
+  ["google_play", "Google Play"],
   ["mercado_pago", "Mercado Pago"],
   ["mercadopago", "Mercado Pago"],
   ["asaas", "Asaas"],
