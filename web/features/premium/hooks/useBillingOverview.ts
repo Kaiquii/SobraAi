@@ -29,7 +29,19 @@ export function useBillingOverview() {
     }, () => {
       if (isCurrent()) setError(true);
     });
-    return () => controller.abort();
+    function refreshRestoredPage(event: PageTransitionEvent) {
+      if (event.persisted) setRevision((value) => value + 1);
+    }
+    function refreshVisiblePage() {
+      if (document.visibilityState === "visible") setRevision((value) => value + 1);
+    }
+    window.addEventListener("pageshow", refreshRestoredPage);
+    document.addEventListener("visibilitychange", refreshVisiblePage);
+    return () => {
+      controller.abort();
+      window.removeEventListener("pageshow", refreshRestoredPage);
+      document.removeEventListener("visibilitychange", refreshVisiblePage);
+    };
   }, [revision]);
 
   return { overview, error, refresh };

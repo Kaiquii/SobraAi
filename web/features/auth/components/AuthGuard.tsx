@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { parseCheckoutId, premiumLoginHref } from "@/features/premium/utils/premiumNavigation";
+import { parseCheckoutId, premiumLoginHref, premiumPlansLoginHref } from "@/features/premium/utils/premiumNavigation";
 
 export function AuthGuard({ children }: Readonly<{ children: React.ReactNode }>) {
   const hasHydrated = useAuthStore((state) => state.hasHydrated);
@@ -15,7 +15,8 @@ export function AuthGuard({ children }: Readonly<{ children: React.ReactNode }>)
     if (hasHydrated && !isAuthenticated) {
       const { pathname, searchParams } = new URL(window.location.href);
       const checkout = pathname === "/premium/retorno" ? parseCheckoutId(searchParams.get("compra")) : null;
-      router.replace(checkout ? premiumLoginHref(checkout) : "/login");
+      const target = pathname === "/premium/planos" ? premiumPlansLoginHref : "/login";
+      router.replace(checkout ? premiumLoginHref(checkout) : target);
     }
   }, [hasHydrated, isAuthenticated, router]);
 

@@ -52,6 +52,8 @@ class AppController(
     val state = mutable.asStateFlow()
     private val mutablePremiumAccess = MutableStateFlow<PremiumAccessState>(PremiumAccessState.Checking)
     internal val premiumAccess = mutablePremiumAccess.asStateFlow()
+    private val mutableForegroundRevision = MutableStateFlow(0)
+    internal val foregroundRevision = mutableForegroundRevision.asStateFlow()
     private var premiumOperation: Job? = null
     private var token: String? = null
     private var email = ""
@@ -331,6 +333,7 @@ class AppController(
     fun enterForeground() {
         background = false
         foreground = true
+        mutableForegroundRevision.value++
         val pendingUnlock = unlockResultWhileInactive
         if (pendingUnlock != null) {
             if (canRevealUnlockedSession()) {

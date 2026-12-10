@@ -58,7 +58,7 @@ tasks.register("verifySharedPresentation") {
         val screens = commonFiles.flatMap { source -> screenDeclaration.findAll(source.readText()).map { it.groupValues[1] to source }.toList() }
         val expected = listOf("LoginScreen", "RegisterScreen", "EsqueciSenhaScreen", "HomeScreen", "DespesasScreen",
             "NovaDespesaScreen", "EditarDespesaScreen", "RelatoriosScreen", "InstallmentCommitmentsScreen", "AssistantScreen",
-            "PerfilScreen", "ConfiguracoesRendaScreen", "CategoriasScreen", "EditarPerfilScreen", "AjudaScreen", "PremiumSubscriptionScreen")
+            "PerfilScreen", "ConfiguracoesRendaScreen", "CategoriasScreen", "EditarPerfilScreen", "AjudaScreen", "PremiumSubscriptionScreen", "PremiumPlansScreen")
         expected.forEach { name -> check(screens.count { it.first == name } == 1) { "A tela $name deve ter exatamente uma implementação comum." } }
         check(screens.groupBy { it.first }.none { it.value.size > 1 }) { "Há telas duplicadas na apresentação comum." }
         platformFiles.forEach { source ->

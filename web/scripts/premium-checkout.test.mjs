@@ -44,7 +44,7 @@ function loadBillingView(name, overview, premiumApi, globals) {
     "@/components/ui/confirmation-dialog": { ConfirmationDialog: "dialog" },
     "@/features/premium/api/premiumApi": { premiumApi },
     "@/features/premium/components/PremiumBenefits": { PremiumBenefits },
-    "@/features/premium/hooks/useBillingOverview": { useBillingOverview: () => ({ overview }) },
+    "@/features/premium/hooks/useBillingOverview": { useBillingOverview: () => ({ overview, refresh: () => {} }) },
     "@/features/premium/store/usePremiumAccessStore": {},
     "@/features/premium/utils/premiumNavigation": navigation,
     "@/lib/api-errors": { getApiErrorStatus: () => 0 },
@@ -113,52 +113,89 @@ test("proxy preserva somente uma referência de compra válida entre o retorno e
   assert.equal(request(`/login?compra=${id}&origem=https://outro.example`, true).href, `https://app.example.test/premium/retorno?compra=${id}`);
   assert.equal(request("/premium/retorno?compra=//outro.example", false).href, "https://app.example.test/login");
   assert.equal(request("/login", true).href, "https://app.example.test/home");
+  assert.equal(request("/premium/planos?origem=profile", false).href, "https://app.example.test/login?planos=1");
+  assert.equal(request("/login?planos=1", true).href, "https://app.example.test/premium/planos?origem=profile");
+  assert.equal(request("/login?planos=https://outro.example", true).href, "https://app.example.test/home");
 });
 
-test("planos gravam a origem na compra pendente antes de continuar ou consultar", async (t) => {
+test("checkout abandonado mantém a ação Assinar no desktop e no PWA e ignora toque duplo", async (t) => {
   const id = "a".repeat(32);
   const hosted = "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=existing";
   const checkout = { id, status: "pending", checkout_url: hosted };
   const findButton = (node, label) => {
     if (!node || typeof node !== "object") return undefined;
-    if (node.type === "button" && node.props.children === label) return node;
+    if (node.type === "button" && collectText(node).trim() === label) return node;
     const children = node.props?.children;
     return [children].flat().map((child) => findButton(child, label)).find(Boolean);
   };
 
-  for (const [label, expected] of [
-    ["Continuar no Mercado Pago", hosted],
-    ["Consultar compra", `/premium/retorno?compra=${id}`],
-  ]) {
-    await t.test(label, async () => {
+  for (const channel of ["web", "pwa"]) {
+    await t.test(channel, async () => {
       let reply;
-      let navigate;
+      let reject;
+      const destinations = [];
       const posted = [];
-      const completed = new Promise((resolve) => { navigate = resolve; });
+      const opened = [];
       const { premiumApi } = loadSource("../features/premium/api/premiumApi.ts", {
         "@/lib/api": { apiClient: {
           post: (url, payload) => {
             posted.push([url, JSON.stringify(payload)]);
-            return new Promise((resolve) => { reply = resolve; });
+            return new Promise((resolve, rejectRequest) => { reply = resolve; reject = rejectRequest; });
           },
         } },
       });
-      const PremiumPlansView = loadBillingView("PremiumPlansView", { available: true, access: { has_access: false }, checkout, plans: [] }, premiumApi, {
+      const plans = [
+        { id: "monthly", amount_cents: 1490, months: 1, currency: "BRL" },
+        { id: "yearly", amount_cents: 14990, months: 12, currency: "BRL" },
+      ];
+      const PremiumPlansView = loadBillingView("PremiumPlansView", { available: true, access: { has_access: false }, checkout, plans }, premiumApi, {
         window: {
-          navigator: { standalone: true },
+          navigator: { standalone: channel === "pwa" },
           matchMedia: () => ({ matches: false }),
-          location: { assign: navigate },
+          location: { origin: "https://app.example.test" },
+          open: (...args) => {
+            assert.equal(posted.length, opened.length);
+            const tab = {
+              opener: {},
+              closed: false,
+              close() { this.closed = true; },
+              location: { replace: (href) => destinations.push(href) },
+            };
+            opened.push({ args, tab });
+            return tab;
+          },
         },
       });
 
-      const control = findButton(PremiumPlansView({ origin: "expenses", openAssistant: true }), label);
+      const view = PremiumPlansView({ origin: "expenses", openAssistant: true });
+      assert.doesNotMatch(collectText(view), /Continuar no Mercado Pago|Compra em andamento/);
+      assert.ok(findButton(view, "Assinar plano anual"));
+      const control = findButton(view, "Assinar plano mensal");
       assert.ok(control);
       control.props.onClick();
       control.props.onClick();
-      assert.deepEqual(posted, [[`/api/premium/checkout/${id}/resume`,
-        JSON.stringify({ origin: "expenses", open_assistant: true, channel: "pwa" })]]);
+      assert.equal(opened.length, 1);
+      assert.deepEqual(opened[0].args, ["about:blank", "_blank"]);
+      assert.equal(opened[0].tab.opener, null);
+      assert.deepEqual(posted, [["/api/premium/checkout",
+        JSON.stringify({ plan: "monthly", origin: "expenses", open_assistant: true, channel })]]);
       reply({ data: checkout });
-      assert.equal(await completed, expected);
+      await new Promise(setImmediate);
+      assert.deepEqual(destinations, [hosted]);
+
+      const annual = "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=annual";
+      findButton(view, "Assinar plano anual").props.onClick();
+      assert.equal(opened.length, 2);
+      assert.deepEqual(JSON.parse(posted[1][1]), { plan: "yearly", origin: "expenses", open_assistant: true, channel });
+      reply({ data: { ...checkout, checkout_url: annual } });
+      await new Promise(setImmediate);
+      assert.deepEqual(destinations, [hosted, annual]);
+
+      findButton(view, "Assinar plano anual").props.onClick();
+      reject(new Error("fixture checkout unavailable"));
+      await new Promise(setImmediate);
+      assert.equal(opened[2].tab.closed, true);
+      assert.deepEqual(destinations, [hosted, annual]);
     });
   }
 });
@@ -203,6 +240,20 @@ test("Minha assinatura explica o acesso Admin e exibe os benefícios somente par
   const freeText = render({ has_access: false, source: "free", subscription: null });
   assert.match(freeText, /Plano gratuito.*Ver planos e preços.*O que o Premium libera/);
   assert.match(freeText, /Relatórios e exportações.*Compromissos parcelados.*Patrimônio.*Assistente de IA/);
+
+  for (const status of ["pending", "canceled"]) {
+    const unfinished = render({
+      has_access: false, source: "free",
+      subscription: { plan: "monthly", status, provider: "mercado_pago", paid_until: null },
+    }, { status });
+    assert.match(unfinished, /Plano gratuito.*Ver planos e preços/);
+    assert.doesNotMatch(unfinished, /Aguardando pagamento|Continuar no Mercado Pago|Cancelar compra|Renovação cancelada|Sem período pago/);
+  }
+  const expiredWithNewCheckout = render({
+    has_access: false, source: "free",
+    subscription: { plan: "monthly", status: "pending", provider: "mercado_pago", paid_until: "2026-11-09T13:30:00Z" },
+  }, { status: "pending" });
+  assert.doesNotMatch(expiredWithNewCheckout, /Aguardando pagamento|Fim do período pago/);
 });
 
 test("consulta antiga não substitui o estado confirmado nem contamina outra sessão", async () => {

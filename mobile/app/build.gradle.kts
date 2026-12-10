@@ -45,9 +45,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+        buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", "false")
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", "true")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -55,6 +59,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        create("direct") {
+            initWith(getByName("release"))
+            matchingFallbacks.add("release")
+            buildConfigField("boolean", "PREMIUM_CHECKOUT_ENABLED", "true")
         }
     }
     compileOptions {

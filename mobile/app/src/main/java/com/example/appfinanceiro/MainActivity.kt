@@ -34,7 +34,8 @@ class MainActivity : FragmentActivity() {
         val services = UiServices(session, finance, auth,
             KtorFinanceFiles(fileClient, ApiConfiguration(BuildConfig.API_BASE_URL)), native, controller, native, BuildConfig.API_BASE_URL,
             installationHint = "Atualize ou instale o app pela Google Play.", updates = AndroidAppUpdates(native), patrimony = AndroidApiClient.patrimony,
-            investmentCategories = AndroidApiClient.patrimony)
+            investmentCategories = AndroidApiClient.patrimony,
+            premiumBilling = if (BuildConfig.PREMIUM_CHECKOUT_ENABLED) AndroidApiClient.premiumBilling else null)
         setContent { SobraAiApp(services) }
     }
     override fun onResume() {

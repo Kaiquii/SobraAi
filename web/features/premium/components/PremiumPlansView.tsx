@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/card";
 import { premiumApi } from "@/features/premium/api/premiumApi";
 import { PremiumBenefits } from "@/features/premium/components/PremiumBenefits";
 import { useBillingOverview } from "@/features/premium/hooks/useBillingOverview";
-import type { CheckoutAttempt, PremiumPlanId } from "@/features/premium/types/premium";
+import type { PremiumPlanId } from "@/features/premium/types/premium";
 import { hostedCheckoutHref, premiumOriginHref, premiumReturnHref, type PremiumOrigin } from "@/features/premium/utils/premiumNavigation";
 import { getApiErrorStatus } from "@/lib/api-errors";
 import { getBrowserAuthSessionEpoch } from "@/lib/auth-cookie";
@@ -28,33 +28,45 @@ function checkoutChannel() {
 export function PremiumPlansView({ origin, openAssistant }: { origin: PremiumOrigin; openAssistant: boolean }) {
   const { overview, error, refresh } = useBillingOverview();
   const requestPending = useRef(false);
-  const [submitting, setSubmitting] = useState<PremiumPlanId | "resume" | null>(null);
+  const [submitting, setSubmitting] = useState<PremiumPlanId | null>(null);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [blockedCheckoutHref, setBlockedCheckoutHref] = useState<string | null>(null);
   const current = overview?.checkout;
   const hasAccess = overview?.access.has_access;
   const canPurchase = overview?.available && !hasAccess &&
-    (!current || current.status === "canceled" || current.status === "failed");
+    current?.status !== "creating" && current?.status !== "active" && current?.status !== "paused";
   const monthlyPlan = overview?.plans.find((plan) => plan.id === "monthly" && plan.months === 1);
 
-  async function navigateToCheckout(
-    action: () => Promise<CheckoutAttempt>,
-    operation: PremiumPlanId | "resume",
-    continueOnProvider: boolean,
-  ) {
+  async function startCheckout(plan: PremiumPlanId) {
     if (requestPending.current) return;
     requestPending.current = true;
-    setSubmitting(operation);
+    setSubmitting(plan);
     setCheckoutError(null);
+    setBlockedCheckoutHref(null);
     const epoch = getBrowserAuthSessionEpoch();
+    let checkoutTab: Window | null = null;
     try {
-      const checkout = await action();
-      if (epoch !== getBrowserAuthSessionEpoch()) return;
-      const href = continueOnProvider && checkout.status === "pending" ? hostedCheckoutHref(checkout.checkout_url) : null;
-      window.location.assign(href ?? premiumReturnHref(checkout.id));
+      // Reserve the tab during the click, before the API request loses user activation.
+      checkoutTab = window.open("about:blank", "_blank");
+      if (checkoutTab) checkoutTab.opener = null;
+
+      const checkout = await premiumApi.startCheckout(plan, origin, openAssistant, checkoutChannel());
+      if (epoch !== getBrowserAuthSessionEpoch()) {
+        checkoutTab?.close();
+        return;
+      }
+      const hostedHref = checkout.status === "pending" ? hostedCheckoutHref(checkout.checkout_url) : null;
+      const destination = hostedHref ?? premiumReturnHref(checkout.id);
+      if (!checkoutTab) {
+        setBlockedCheckoutHref(destination);
+      } else if (!checkoutTab.closed) {
+        checkoutTab.location.replace(new URL(destination, window.location.origin).href);
+      }
     } catch (failure) {
+      checkoutTab?.close();
       if (epoch !== getBrowserAuthSessionEpoch()) return;
       if (getApiErrorStatus(failure) === 409) {
-        setCheckoutError("Já existe uma compra ou uma assinatura associada à conta. Confira o estado antes de tentar novamente.");
+        setCheckoutError("Confira Minha assinatura antes de escolher outro plano.");
       } else {
         setCheckoutError("Não foi possível abrir a compra. Confira o estado antes de tentar novamente.");
       }
@@ -65,17 +77,6 @@ export function PremiumPlansView({ origin, openAssistant }: { origin: PremiumOri
     }
   }
 
-  function startCheckout(plan: PremiumPlanId) {
-    return navigateToCheckout(() => premiumApi.startCheckout(plan, origin, openAssistant, checkoutChannel()), plan, true);
-  }
-
-  function resumeCheckout(id: string, continueOnProvider: boolean) {
-    return navigateToCheckout(() => premiumApi.resumeCheckout(id, origin, openAssistant, checkoutChannel()), "resume", continueOnProvider);
-  }
-
-  const pendingCheckout = current?.status === "creating" || current?.status === "pending";
-  const resume = current && hostedCheckoutHref(current.checkout_url);
-
   return (
     <div className="mx-auto grid max-w-4xl gap-4">
       <div className="hidden sm:block">
@@ -85,26 +86,34 @@ export function PremiumPlansView({ origin, openAssistant }: { origin: PremiumOri
       {error ? <Alert variant="error" className="flex flex-wrap items-center justify-between gap-2">Não foi possível consultar os planos.<Button variant="secondary" onClick={refresh}>Tentar novamente</Button></Alert> : null}
       {!error && !overview ? <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Carregando planos…</p> : null}
       {checkoutError ? <Alert variant="error">{checkoutError}</Alert> : null}
+      {blockedCheckoutHref && !hasAccess ? (
+        <Alert className="flex flex-wrap items-center justify-between gap-2">
+          O navegador bloqueou a abertura automática do checkout.
+          <a
+            className={buttonClassName({ variant: "secondary" })}
+            href={blockedCheckoutHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setBlockedCheckoutHref(null)}
+          >
+            Abrir checkout em nova guia
+          </a>
+        </Alert>
+      ) : null}
       {overview && !hasAccess && !overview.available ? <Alert>As assinaturas estão temporariamente indisponíveis.</Alert> : null}
       {hasAccess ? <Alert variant="success">Sua conta já tem acesso Premium.</Alert> : null}
-      {pendingCheckout && current ? <Alert className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-semibold">Compra em andamento</p>
-          <p>{current.status === "creating" ? "O Mercado Pago está preparando a página de pagamento." : "O Mercado Pago ainda não confirmou o pagamento."}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {resume && overview?.available ? (
-            <Button disabled={submitting !== null} onClick={() => void resumeCheckout(current.id, true)}>Continuar no Mercado Pago</Button>
-          ) : null}
-          <Button variant="secondary" disabled={submitting !== null} onClick={() => void resumeCheckout(current.id, false)}>Consultar compra</Button>
-        </div>
-      </Alert> : null}
+      {current?.status === "creating" ? (
+        <Alert className="flex flex-wrap items-center justify-between gap-2">
+          O Mercado Pago está preparando a página de pagamento.
+          <Link className={buttonClassName({ variant: "secondary" })} href={premiumReturnHref(current.id)}>Consultar checkout</Link>
+        </Alert>
+      ) : null}
 
       {overview && !hasAccess && overview.plans.length > 0 ? (
         <section aria-label="Escolha do plano" className="grid gap-4">
           <p id="premium-payment-terms" className="flex items-start gap-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             <LockKeyhole aria-hidden="true" className="mt-0.5 shrink-0 text-violet-700 dark:text-violet-300" size={17} />
-            <span>Pagamento pelo Mercado Pago. A renovação é automática e pode ser cancelada em Minha assinatura.</span>
+            <span>O pagamento abre em uma nova guia do Mercado Pago. A renovação é automática e pode ser cancelada em Minha assinatura.</span>
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             {overview.plans.map((plan) => {

@@ -54,6 +54,7 @@ Na base `sharedUi/src/commonMain/kotlin/com/example/appfinanceiro/`:
 | Escolha automática da IA | Decisão do backend; o chat comum não expõe seletor, não consulta catálogo/preferências e não envia `model_id`. Conversa, rascunho, sessão e cotas permanecem no fluxo do Assistente; [contrato, handoff e validação](assistant-models.md) |
 | Perfil | `feature/perfil/PerfilScreen.kt`, `feature/perfil/components/EditarPerfilScreen.kt` |
 | Minha assinatura | `br/com/sobraai/ui/PremiumSubscriptionScreen.kt` na apresentação comum. O acesso e o período vêm de `core/network/PremiumAccess.kt` em `:shared`. |
+| Planos Premium | `br/com/sobraai/ui/PremiumPlansScreen.kt` na apresentação comum. Catálogo e checkout hospedado via `core/network/PremiumBillingApi.kt` em `:shared`. |
 | Patrimônio | `feature/patrimonio/PatrimonyScreen.kt`, `PatrimonyViewModel.kt`, `InvestmentCategoriesViewModel.kt` e `InvestmentCategoriesDialog.kt`; `shared/.../core/data/PatrimonyDataSource.kt` e `core/network/PatrimonyModels.kt`. Atalho no Início e entrada em Perfil. FGTS/investimentos isolados do mês; [contrato](patrimonio.md) |
 | Rendas/categorias | `feature/perfil/components/ConfiguracoesRendaScreen.kt`, `CategoriasScreen.kt` |
 | VA e VR | Fontes canônicas em `shared/.../core/network/PaymentSources.kt`; renda mensal, despesas, filtros e resumo comuns. Contrato e validação em [beneficios-va-vr.md](beneficios-va-vr.md) |

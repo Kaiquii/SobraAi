@@ -11,4 +11,5 @@ object AndroidApiClient {
     val patrimony by lazy { com.example.appfinanceiro.core.data.SharedPatrimonyRepository(transport) }
     val financeApi: SharedFinanceApi by lazy { KtorFinanceApi(transport) }
     val authApi by lazy { KtorAuthApi(transport) }
+    val premiumBilling by lazy { PremiumBillingApi(transport) }
 }

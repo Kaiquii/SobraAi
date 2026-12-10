@@ -83,7 +83,7 @@ fun SobraAiApp(services: UiServices) {
     }
 }
 
-internal enum class Screen { Home, Expenses, Reports, Profile, Assistant, NewExpense, EditExpense, Incomes, Categories, EditProfile, Commitments, Help, Patrimony, PremiumSubscription }
+internal enum class Screen { Home, Expenses, Reports, Profile, Assistant, NewExpense, EditExpense, Incomes, Categories, EditProfile, Commitments, Help, Patrimony, PremiumSubscription, PremiumPlans }
 
 @Composable
 private fun SignedInScreens(services: UiServices) {
@@ -94,7 +94,9 @@ private fun SignedInScreens(services: UiServices) {
     var premiumOrigin by rememberSaveable { mutableStateOf(Screen.Profile.name) }
     val access by services.controller.premiumAccess.collectAsState()
     val selected = Screen.valueOf(screen)
-    val visible = visibleScreen(selected, Screen.valueOf(parent), access)
+    val billing = services.premiumBilling
+    val visible = if (selected == Screen.PremiumPlans && billing == null) Screen.PremiumSubscription
+        else visibleScreen(selected, Screen.valueOf(parent), access)
     val notice = if (access.isAllowed) null else {
         pendingPremium?.let { Screen.valueOf(it) }?.premiumArea ?: selected.premiumArea
     }
@@ -119,7 +121,13 @@ private fun SignedInScreens(services: UiServices) {
         screen = Screen.PremiumSubscription.name
         services.controller.refreshPremiumAccess()
     }
-    fun back() { screen = if (screen == Screen.PremiumSubscription.name) premiumOrigin else parent }
+    fun back() {
+        screen = when (Screen.valueOf(screen)) {
+            Screen.PremiumPlans -> if (billing == null) premiumOrigin else Screen.PremiumSubscription.name
+            Screen.PremiumSubscription -> premiumOrigin
+            else -> parent
+        }
+    }
     fun add() = open(Screen.NewExpense)
     fun expired() = services.controller.logout("Sua sessão expirou. Entre novamente.")
     LaunchedEffect(access.isAllowed, pendingPremium) {
@@ -163,8 +171,10 @@ private fun SignedInScreens(services: UiServices) {
             Screen.Patrimony -> PatrimonyScreen(::back, ::expired)
             Screen.Help -> AjudaScreen(::back)
             Screen.PremiumSubscription -> PremiumSubscriptionScreen(
-                access, ::back, services.controller::refreshPremiumAccess, ::tab, ::add
+                access, ::back, services.controller::refreshPremiumAccess, ::tab, ::add,
+                onSubscribe = if (billing == null) null else ({ screen = Screen.PremiumPlans.name })
             )
+            Screen.PremiumPlans -> if (billing != null) PremiumPlansScreen(services, billing, access, ::back, ::tab, ::add)
         }
       }
       }
@@ -174,7 +184,7 @@ private fun SignedInScreens(services: UiServices) {
             pendingPremium = null
             if (visible != selected) screen = visible.name
         }, onRetry = services.controller::refreshPremiumAccess,
-            onViewBenefits = if (visible == Screen.PremiumSubscription) null else ::openPremiumDetails)
+            onViewBenefits = if (visible == Screen.PremiumSubscription || visible == Screen.PremiumPlans) null else ::openPremiumDetails)
     }
 }
 

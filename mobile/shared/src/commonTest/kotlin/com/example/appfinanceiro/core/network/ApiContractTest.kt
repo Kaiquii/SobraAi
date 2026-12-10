@@ -58,6 +58,57 @@ class ApiContractTest {
     }
 
     @Test
+    fun nativePremiumPlansUseTheCatalogAndOpenTheSelectedHostedCheckout() = runTest {
+        val catalog = """{"access":{"has_access":false,"source":"free"},"available":true,"checkout":null,"plans":[{"id":"monthly","amount_cents":1490,"months":1,"currency":"BRL"},{"id":"yearly","amount_cents":14990,"months":12,"currency":"BRL"}]}"""
+        val requested = mutableListOf<String>()
+        withTransport({ request ->
+            assertEquals("Bearer $token", request.headers[HttpHeaders.Authorization])
+            if (request.method == HttpMethod.Get) {
+                assertEquals("/base/api/premium/billing", request.url.encodedPath)
+                respond(catalog)
+            } else {
+                assertEquals(HttpMethod.Post, request.method)
+                assertEquals("/base/api/premium/checkout", request.url.encodedPath)
+                val body = FinanceJson.parseToJsonElement((request.body as TextContent).text).jsonObject
+                val plan = body.getValue("plan").jsonPrimitive.content
+                assertEquals("profile", body.getValue("origin").jsonPrimitive.content)
+                assertEquals("web", body.getValue("channel").jsonPrimitive.content)
+                requested.add(plan)
+                respond("""{"plan":"$plan","status":"pending","checkout_url":"https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=$plan"}""")
+            }
+        }) { transport ->
+            val api = PremiumBillingApi(transport)
+            val overview = api.getOverview(token)
+            assertTrue(overview.available)
+            assertEquals(listOf(1490L, 14990L), overview.plans.map { it.amountCents })
+            for (plan in overview.plans) {
+                val checkout = api.startCheckout(token, plan.id)
+                assertEquals(
+                    "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=${plan.id}",
+                    checkout.hostedUrlFor(plan.id)
+                )
+            }
+        }
+        assertEquals(listOf("monthly", "yearly"), requested)
+    }
+
+    @Test
+    fun nativePremiumCheckoutRejectsOtherPlansAndUntrustedDestinations() {
+        val valid = "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=example"
+        val checkout = PremiumCheckout("monthly", "pending", valid)
+        assertNull(checkout.hostedUrlFor("yearly"))
+        assertNull(checkout.copy(status = "active").hostedUrlFor("monthly"))
+        for (url in listOf(
+            "http://www.mercadopago.com.br/subscriptions/checkout",
+            "https://www.mercadopago.com.br.evil.test/subscriptions/checkout",
+            "https://www.mercadopago.com.br/outro",
+            "https://user@www.mercadopago.com.br/subscriptions/checkout",
+            "https://www.mercadopago.com.br:444/subscriptions/checkout",
+            "javascript:alert(1)"
+        )) assertNull(checkout.copy(checkoutUrl = url).hostedUrlFor("monthly"))
+    }
+
+    @Test
     fun premiumDenialRequestsRevalidationWithoutRevokingTheSession() = runTest {
         val denied = backgroundScope.async(start = CoroutineStart.UNDISPATCHED) {
             SessionAccessEvents.premiumRequired.first()

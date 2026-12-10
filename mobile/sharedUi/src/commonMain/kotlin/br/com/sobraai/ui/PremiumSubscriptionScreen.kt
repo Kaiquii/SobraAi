@@ -45,6 +45,7 @@ import com.example.appfinanceiro.core.designsystem.theme.BackgroundDark
 import com.example.appfinanceiro.core.designsystem.theme.expenseDetailBlock
 import com.example.appfinanceiro.core.network.PremiumAccess
 import com.example.appfinanceiro.core.network.PremiumSubscription
+import com.example.appfinanceiro.feature.perfil.components.SettingsPrimaryButton
 import com.example.appfinanceiro.feature.perfil.components.SettingsTopBar
 import kotlin.time.Instant
 
@@ -63,9 +64,14 @@ internal val PremiumAccess.accessDescription: String?
         else -> null
     }
 
+internal val PremiumSubscription.hasDisplayableDetails: Boolean
+    get() = status != "pending" && (status != "canceled" || paidUntil != null)
+
+internal val PremiumAccess.canSubscribe: Boolean
+    get() = !hasAccess && subscription?.status != "active" && subscription?.status != "paused"
+
 private val subscriptionLabels = mapOf(
     "active" to "Ativa",
-    "pending" to "Aguardando pagamento",
     "paused" to "Pausada",
     "canceled" to "Renovação cancelada",
     "rejected" to "Pagamento recusado",
@@ -81,7 +87,8 @@ internal fun PremiumSubscriptionScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onNavigate: (Int) -> Unit,
-    onAdd: () -> Unit
+    onAdd: () -> Unit,
+    onSubscribe: (() -> Unit)? = null
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -117,7 +124,7 @@ internal fun PremiumSubscriptionScreen(
                         "Não foi possível consultar seu acesso.", onRetry = onRetry
                     )
                     is PremiumAccessState.Verified -> {
-                        PremiumAccessCard(access.access)
+                        PremiumAccessCard(access.access, onSubscribe)
                         if (access.showPremiumIndicator) PremiumBenefits(twoColumns)
                     }
                 }
@@ -127,7 +134,7 @@ internal fun PremiumSubscriptionScreen(
 }
 
 @Composable
-private fun PremiumAccessCard(access: PremiumAccess) {
+private fun PremiumAccessCard(access: PremiumAccess, onSubscribe: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     PremiumCard(borderColor = colors.outlineVariant) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -143,9 +150,12 @@ private fun PremiumAccessCard(access: PremiumAccess) {
                 }
             }
         }
-        access.subscription?.let { subscription ->
+        access.subscription?.takeIf { it.hasDisplayableDetails }?.let { subscription ->
             HorizontalDivider(color = colors.outlineVariant)
             SubscriptionDetails(subscription)
+        }
+        if (access.canSubscribe && onSubscribe != null) {
+            SettingsPrimaryButton(label = "Ver planos e preços", onClick = onSubscribe)
         }
     }
 }
@@ -190,7 +200,7 @@ private fun SubscriptionField(label: String, value: String, modifier: Modifier =
 }
 
 @Composable
-private fun PremiumBenefits(twoColumns: Boolean) {
+internal fun PremiumBenefits(twoColumns: Boolean) {
     val colors = MaterialTheme.colorScheme
     PremiumCard(borderColor = colors.onPrimaryContainer.copy(alpha = 0.28f)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -236,7 +246,7 @@ private fun PremiumIcon(icon: ImageVector, size: Dp, iconSize: Dp, color: Color,
 }
 
 @Composable
-private fun PremiumCard(borderColor: Color, content: @Composable ColumnScope.() -> Unit) {
+internal fun PremiumCard(borderColor: Color, content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = Modifier.fillMaxWidth(),

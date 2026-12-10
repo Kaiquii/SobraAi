@@ -14,7 +14,7 @@ export const premiumApi = {
   async startCheckout(plan: PremiumPlanId, origin: PremiumOrigin, openAssistant: boolean, channel: "web" | "pwa") {
     const { data } = await apiClient.post<CheckoutAttempt>("/api/premium/checkout", {
       plan, origin, open_assistant: openAssistant, channel,
-    }, { timeout: 15_000 });
+    }, { timeout: 35_000 });
     return data;
   },
   async resumeCheckout(id: string, origin: PremiumOrigin, openAssistant: boolean, channel: "web" | "pwa") {

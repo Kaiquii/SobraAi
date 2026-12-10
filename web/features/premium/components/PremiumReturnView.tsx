@@ -19,7 +19,7 @@ import { getBrowserAuthSessionEpoch } from "@/lib/auth-cookie";
 const stateMessages: Record<CheckoutResult["state"], string> = {
   pending: "O Mercado Pago ainda não confirmou o pagamento. Você pode voltar à área de origem e consultar a compra mais tarde.",
   confirmed: "Pagamento confirmado. Abrindo sua tela de origem…",
-  canceled: "A compra foi cancelada.",
+  canceled: "Este checkout foi encerrado.",
   failed: "Não foi possível concluir a compra.",
   rejected: "O pagamento foi recusado pelo Mercado Pago. Consulte Minha assinatura para acompanhar a cobrança.",
   refunded: "O pagamento foi estornado.",
@@ -86,6 +86,7 @@ export function PremiumReturnView({ checkoutId }: { checkoutId: string | null })
   }
 
   const origin = result && premiumOriginHref(result.checkout.origin, result.checkout.open_assistant);
+  const isOpenCheckout = result?.state === "pending" && result.checkout.status === "pending";
 
   return (
     <div className="mx-auto grid max-w-3xl gap-4">
@@ -93,14 +94,14 @@ export function PremiumReturnView({ checkoutId }: { checkoutId: string | null })
       <Card className="grid gap-4 p-5 sm:p-6">
         {!checkoutId ? <Alert variant="error">O identificador da compra está ausente ou inválido.</Alert> : null}
         {error ? <Alert variant="error">{error}</Alert> : null}
-        {result && !error ? <Alert variant={result.state === "confirmed" ? "success" : "info"}>{stateMessages[result.state]}</Alert> : null}
+        {result && !error ? <Alert variant={result.state === "confirmed" ? "success" : "info"}>{isOpenCheckout ? "Sua assinatura ainda não foi concluída. Você pode voltar aos planos quando quiser." : stateMessages[result.state]}</Alert> : null}
         {checkoutId && !result && !error ? <p role="status" className="text-sm text-slate-600 dark:text-slate-300">Consultando a compra…</p> : null}
         <div className="flex flex-wrap gap-2">
           {origin ? <Link className={buttonClassName({})} href={origin}>Voltar à tela de origem</Link> : null}
           {checkoutId && !notFound && (error || result?.state === "pending" || result?.state === "rejected") ? (
             <Button variant="secondary" onClick={retry}>Consultar novamente</Button>
           ) : null}
-          {result?.state === "failed" && !error ? (
+          {result && !error && (isOpenCheckout || result.state === "failed" || result.state === "canceled") ? (
             <Link className={buttonClassName({ variant: "secondary" })} href={premiumPlansHref(parsePremiumOrigin(result.checkout.origin), result.checkout.open_assistant)}>Ver planos Premium</Link>
           ) : null}
           {notFound ? <Button variant="secondary" onClick={switchAccount}>Entrar com outra conta</Button> : null}

@@ -13,7 +13,7 @@ import { premiumApi } from "@/features/premium/api/premiumApi";
 import { PremiumBenefits } from "@/features/premium/components/PremiumBenefits";
 import { useBillingOverview } from "@/features/premium/hooks/useBillingOverview";
 import { usePremiumAccessStore } from "@/features/premium/store/usePremiumAccessStore";
-import { hostedCheckoutHref, premiumPlansHref, premiumReturnHref } from "@/features/premium/utils/premiumNavigation";
+import { premiumPlansHref, premiumReturnHref } from "@/features/premium/utils/premiumNavigation";
 import { getBrowserAuthSessionEpoch } from "@/lib/auth-cookie";
 
 const accessLabels = {
@@ -23,7 +23,7 @@ const accessLabels = {
   subscription: "Assinatura Premium",
 };
 const subscriptionLabels = new Map([
-  ["active", "Ativa"], ["pending", "Aguardando pagamento"], ["paused", "Pausada"],
+  ["active", "Ativa"], ["paused", "Pausada"],
   ["canceled", "Renovação cancelada"], ["rejected", "Pagamento recusado"], ["past_due", "Pagamento em atraso"],
   ["refunded", "Pagamento estornado"], ["charged_back", "Pagamento em contestação"], ["disputed", "Pagamento em contestação"],
 ]);
@@ -37,13 +37,14 @@ export function PremiumSubscriptionView() {
   const [canceled, setCanceled] = useState(false);
   const access = overview?.access;
   const subscription = access?.subscription;
+  const hasSubscriptionDetails = subscription && subscription.status !== "pending" &&
+    (subscription.status !== "canceled" || Boolean(subscription.paid_until));
   const checkout = overview?.checkout;
   const isAdmin = access?.source === "admin";
   const canChoosePlan = overview?.available && !access?.has_access &&
-    (!checkout || checkout.status === "canceled" || checkout.status === "failed");
-  const canCancel = overview?.available && checkout && ["active", "pending", "paused"].includes(checkout.status);
-  const canCheckStatus = checkout && (checkout.status === "creating" || checkout.status === "pending");
-  const resume = checkout?.status === "pending" && overview?.available ? hostedCheckoutHref(checkout.checkout_url) : null;
+    checkout?.status !== "creating" && checkout?.status !== "active" && checkout?.status !== "paused";
+  const canCancel = overview?.available && checkout && ["active", "paused"].includes(checkout.status);
+  const canCheckStatus = checkout && (checkout.status === "creating" || (checkout.status === "active" && !subscription?.paid_until));
 
   async function cancelRenewal() {
     if (busy.current || !canCancel) return;
@@ -88,7 +89,7 @@ export function PremiumSubscriptionView() {
               {access.source === "courtesy" ? <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">Sua cortesia libera todos os recursos Premium.</p> : null}
             </div>
           </div>
-          {subscription ? <dl className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-800">
+          {subscription && hasSubscriptionDetails ? <dl className="grid grid-cols-2 gap-3 border-t border-slate-200 pt-4 text-sm dark:border-slate-800">
             <div><dt className="text-slate-600 dark:text-slate-300">Plano</dt><dd className="font-semibold">{subscription.plan === "monthly" ? "Mensal" : "Anual"}</dd></div>
             <div><dt className="text-slate-600 dark:text-slate-300">Status</dt><dd className="font-semibold">{subscriptionLabels.get(subscription.status) ?? subscription.status}</dd></div>
             <div><dt className="text-slate-600 dark:text-slate-300">Canal de cobrança</dt><dd className="font-semibold">{subscription.provider === "mercado_pago" ? "Mercado Pago" : subscription.provider}</dd></div>
@@ -98,11 +99,10 @@ export function PremiumSubscriptionView() {
           </dl> : null}
 
           {checkout?.status === "creating" ? <Alert>O Mercado Pago ainda está confirmando a criação do checkout.</Alert> : null}
-          {checkout && !overview?.available ? <Alert>O gerenciamento da assinatura está temporariamente indisponível.</Alert> : null}
-          {canCheckStatus || resume || canCancel || !access.has_access ? <div className="flex flex-wrap gap-2">
-            {canCheckStatus ? <Link className={buttonClassName({ variant: "secondary" })} href={premiumReturnHref(checkout.id)}>Consultar compra</Link> : null}
-            {resume ? <a className={buttonClassName({})} href={resume}>Continuar no Mercado Pago</a> : null}
-            {canCancel ? <Button variant="secondary" onClick={() => { setActionError(false); setConfirming(true); }}>{checkout.status === "pending" ? "Cancelar compra" : "Cancelar renovação"}</Button> : null}
+          {hasSubscriptionDetails && !overview?.available ? <Alert>O gerenciamento da assinatura está temporariamente indisponível.</Alert> : null}
+          {canCheckStatus || canCancel || !access.has_access ? <div className="flex flex-wrap gap-2">
+            {canCheckStatus ? <Link className={buttonClassName({ variant: "secondary" })} href={premiumReturnHref(checkout.id)}>Consultar checkout</Link> : null}
+            {canCancel ? <Button variant="secondary" onClick={() => { setActionError(false); setConfirming(true); }}>Cancelar renovação</Button> : null}
             {!access.has_access ? (
               <Link
                 className={buttonClassName({ className: "w-full sm:w-auto", variant: canChoosePlan ? "primary" : "secondary" })}

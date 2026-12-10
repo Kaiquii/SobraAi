@@ -66,6 +66,7 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 	invoices := map[string]map[string]any{}
 	payments := map[string]map[string]any{}
 	var checkoutCount int
+	providerInvoiceCounts := map[string]int{}
 	timeoutCreation := false
 	storeBeforeTimeout := false
 	searchUnavailable := false
@@ -97,6 +98,11 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 				email = missingEmail
 			} else if checkoutCount == 5 {
 				email = recoveredEmail
+			} else if checkoutCount >= 6 {
+				email = "novo@example.test"
+				if checkoutCount == 8 {
+					months, amount = 12, 149.90
+				}
 			}
 			if record["status"] != "pending" || record["payer_email"] != email || recurrence["currency_id"] != "BRL" ||
 				recurrence["frequency"] != months || recurrence["transaction_amount"] != amount ||
@@ -145,6 +151,17 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 				}
 				record["status"], record["version"] = "cancelled", 5
 			}
+		case path == "/authorized_payments/search":
+			providerID := req.URL.Query().Get("preapproval_id")
+			if providerSubscriptions[providerID] == nil || req.URL.Query().Get("limit") != "1" {
+				t.Fatalf("invoice check must target the checkout being replaced")
+			}
+			count := providerInvoiceCounts[providerID]
+			results := []map[string]any{}
+			if count > 0 {
+				results = append(results, map[string]any{"id": 44})
+			}
+			record = map[string]any{"paging": map[string]int{"total": count}, "results": results}
 		case strings.HasPrefix(path, "/authorized_payments/"):
 			record = invoices[strings.TrimPrefix(path, "/authorized_payments/")]
 		case strings.HasPrefix(path, "/v1/payments/"):
@@ -374,5 +391,37 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 	}
 	if result := request("GET", "/checkout/"+recoverableID, "", recoverable, 200, nil); result["state"] != "confirmed" {
 		t.Fatalf("the checkout return should also recognize the next interval: %v", result)
+	}
+
+	timeoutCreation, storeBeforeTimeout = false, false
+	newBuyer := createAccount("novo@example.test")
+	old := request("POST", "/checkout", monthlyBody, newBuyer, 200, nil)
+	oldID := old["id"].(string)
+	if err := db.Exec("UPDATE premium_checkout_attempts SET created_at = now() - interval '1 hour' WHERE id = ?", oldID).Error; err != nil {
+		t.Fatal(err)
+	}
+	providerInvoiceCounts["6"] = 1
+	request("POST", "/checkout", monthlyBody, newBuyer, 409, nil)
+	if checkoutCount != 6 || providerSubscriptions["6"]["status"] != "pending" {
+		t.Fatal("a provider invoice must protect the previous checkout, even before the webhook")
+	}
+	delete(providerInvoiceCounts, "6")
+	fresh := request("POST", "/checkout", monthlyBody, newBuyer, 200, nil)
+	if fresh["id"] == oldID || providerSubscriptions["6"]["status"] != "cancelled" {
+		t.Fatal("an unused stale checkout must close before a replacement is created")
+	}
+	if previous := request("GET", "/checkout/"+oldID, "", newBuyer, 200, nil); previous["state"] != "canceled" {
+		t.Fatalf("the previous return link lost its final state: %v", previous)
+	}
+
+	request("POST", "/checkout", strings.Replace(monthlyBody, "monthly", "yearly", 1), newBuyer, 200, nil)
+	if checkoutCount != 8 || providerSubscriptions["7"]["status"] != "cancelled" {
+		t.Fatal("choosing the other plan must close the unused earlier checkout")
+	}
+	providerSubscriptions["8"]["status"], providerSubscriptions["8"]["version"] = "authorized", 2
+	request("POST", "/checkout", monthlyBody, newBuyer, 409, nil)
+	open := request("GET", "/billing", "", newBuyer, 200, nil)["checkout"].(map[string]any)
+	if checkoutCount != 8 || open["status"] != "active" || providerSubscriptions["8"]["status"] != "authorized" {
+		t.Fatalf("a delayed authorization must block checkout replacement and refresh its local state: %v", open)
 	}
 }

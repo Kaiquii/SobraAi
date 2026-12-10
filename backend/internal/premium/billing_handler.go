@@ -163,25 +163,7 @@ func cancelCheckout(c *gin.Context) {
 		if attempt.Status == "canceled" || attempt.Status == "failed" {
 			return nil
 		}
-		if attempt.ProviderID == nil || !validProviderID(*attempt.ProviderID) {
-			return errCheckoutCreating
-		}
-		path := "/preapproval/" + *attempt.ProviderID
-		var provider providerSubscription
-		if err := mp.request(c.Request.Context(), http.MethodPut, path, map[string]string{"status": "cancelled"}, &provider); err != nil {
-			return err
-		}
-		status, err := resultStatus(provider.Status)
-		if err != nil || status != "canceled" {
-			return errInvalidProviderData
-		}
-		if err := applyProviderSubscription(tx, &attempt, provider); err != nil {
-			return err
-		}
-		if attempt.Status != "canceled" {
-			return errInvalidProviderData
-		}
-		return projectSubscription(tx, userID)
+		return mp.cancelProviderCheckout(tx, &attempt)
 	})
 	if err != nil {
 		writeBillingError(c, err)

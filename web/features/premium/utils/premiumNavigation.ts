@@ -43,6 +43,8 @@ export function premiumReturnHref(id: string) {
   return `/premium/retorno?compra=${encodeURIComponent(id)}`;
 }
 
+export const premiumPlansLoginHref = "/login?planos=1";
+
 export function premiumLoginHref(id: string) {
   return `/login?compra=${encodeURIComponent(id)}`;
 }

@@ -19,7 +19,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/ui/password-input";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
-import { premiumReturnHref } from "@/features/premium/utils/premiumNavigation";
+import { premiumPlansHref, premiumReturnHref } from "@/features/premium/utils/premiumNavigation";
 import { getApiErrorStatus } from "@/lib/api-errors";
 
 const LOGIN_COOLDOWN_SECONDS = 5 * 60;
@@ -31,12 +31,16 @@ function formatCooldown(seconds: number) {
   return `${minutes}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
-function afterLogin(checkoutId: string | null) {
+function afterLogin(checkoutId: string | null, openPremiumPlans: boolean) {
   if (checkoutId) return premiumReturnHref(checkoutId);
+  if (openPremiumPlans) return premiumPlansHref("profile");
   return window.matchMedia("(max-width: 639px)").matches ? "/inicio" : "/home";
 }
 
-export function LoginForm({ checkoutId = null }: { checkoutId?: string | null }) {
+export function LoginForm({
+  checkoutId = null,
+  openPremiumPlans = false,
+}: { checkoutId?: string | null; openPremiumPlans?: boolean }) {
   const router = useRouter();
   const {
     clearFeedback,
@@ -52,9 +56,9 @@ export function LoginForm({ checkoutId = null }: { checkoutId?: string | null })
 
   useEffect(() => {
     if (hasHydrated && isAuthenticated) {
-      router.replace(afterLogin(checkoutId));
+      router.replace(afterLogin(checkoutId, openPremiumPlans));
     }
-  }, [checkoutId, hasHydrated, isAuthenticated, router]);
+  }, [checkoutId, hasHydrated, isAuthenticated, openPremiumPlans, router]);
 
   useEffect(() => {
     if (!loginCooldown) {
@@ -77,7 +81,7 @@ export function LoginForm({ checkoutId = null }: { checkoutId?: string | null })
 
     try {
       await login({ email: email.trim(), password: password.trim() });
-      router.replace(afterLogin(checkoutId));
+      router.replace(afterLogin(checkoutId, openPremiumPlans));
     } catch (loginError) {
       if (getApiErrorStatus(loginError) === 429) {
         setLoginCooldown(LOGIN_COOLDOWN_SECONDS);
@@ -90,7 +94,9 @@ export function LoginForm({ checkoutId = null }: { checkoutId?: string | null })
       <CardHeader className="p-5 pb-3 sm:p-6 sm:pb-3">
         <CardTitle className="text-2xl">Entrar</CardTitle>
         <CardDescription className="leading-6">
-          {checkoutId ? "Entre com a conta usada para iniciar a compra." : "Use seu e-mail e senha para acessar o painel."}
+          {checkoutId || openPremiumPlans
+            ? "Entre com a mesma conta do SobraAí para acessar o Premium."
+            : "Use seu e-mail e senha para acessar o painel."}
         </CardDescription>
       </CardHeader>
 

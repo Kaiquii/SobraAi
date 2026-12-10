@@ -32,7 +32,8 @@ class UiServices(
     val installationHint: String = "Atualize ou reinstale o aplicativo pela loja oficial.",
     val updates: com.example.appfinanceiro.core.update.AppUpdates? = null,
     val patrimony: PatrimonyDataSource,
-    val investmentCategories: InvestmentCategoriesDataSource
+    val investmentCategories: InvestmentCategoriesDataSource,
+    val premiumBilling: PremiumBillingApi? = null
 ) {
     val messages = MutableSharedFlow<AppNotificationVisuals>(extraBufferCapacity = 16)
     fun notify(message: String, type: AppNotificationType = AppNotificationType.Info, long: Boolean = false) {
