@@ -9,6 +9,10 @@ Monorepo do SobraAi, com os projetos mobile, web, administrativo e back-end. Cad
 | `admin/` | Painel administrativo com Next.js e React | [README](admin/README.md) |
 | `backend/` | API Go | [README](backend/README.md) |
 
+## Publicação Android pendente
+
+A versão 1.5.4 está compilada e assinada. O Google informou a ativação da nova chave de upload para **14/12/2026 às 12h16 de Brasília**. Depois faltam reenviar o AAB à faixa interna, configurar catálogo e testadores, validar as compras e promover o mesmo pacote à produção. O [registro de publicação do Premium](docs/pendencias-premium-publicacao.md) reúne o estado atual, as evidências e os passos restantes.
+
 ## Desenvolvimento e validação
 
 Execute cada comando a partir da pasta indicada. Consulte os guias internos para configurar SDKs, variáveis de ambiente e ferramentas. Web e admin mantêm seus próprios `package-lock.json`; não há instalação npm na raiz.
