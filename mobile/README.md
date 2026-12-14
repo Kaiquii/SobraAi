@@ -54,6 +54,21 @@ git clone https://github.com/Kaiquii/SobraAi.git
 cd SobraAi/mobile
 ```
 
+## Assinatura Android na Google Play
+
+A versão configurada continua `1.5.4`, código `154`. A candidata de upload criada
+em 14/12/2026 está na pasta privada `Chaves SobraAi`, fora deste repositório.
+O keystore, o certificado público e o alias para a próxima assinatura estão
+documentados no [guia da chave de upload](../docs/android-upload-key.md).
+A solicitação foi registrada em **14/12/2026 às 13h59 de Brasília** e está
+**pendente/em processamento**. O Google confirmou a ativação para
+**16/12/2026 às 13h59 de Brasília (16h59 UTC)**, com o SHA-1 da candidata correta.
+O prazo da solicitação cancelada de 12/12 não vale para a nova candidata.
+
+Não gerar o AAB antes da ativação e da comparação do certificado ativo. A preparação e a validação do candidato
+continuam seguindo o [fluxo de release](docs/ai-workflow.md) e as
+[regras de publicação Android](rules.md#publicação-android-na-google-play).
+
 ## Build iOS no Mac
 
 Execute os comandos abaixo **na pasta `mobile/` do monorepo**. O projeto contém targets

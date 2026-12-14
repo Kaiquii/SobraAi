@@ -1,16 +1,19 @@
 # Pendências para publicar o Premium
 
-Última revisão em 12/12/2026. O escopo do lançamento é backend, Admin, Web/PWA e Android. No iPhone, o lançamento inclui Safari e PWA.
+Última revisão em 14/12/2026. O escopo do lançamento é backend, Admin, Web/PWA e Android. No iPhone, o lançamento inclui Safari e PWA.
 
 ## Google Play em produção
 
 - [x] API de produção atualizada com a migration 14 e configurada para compras reais do Google Play. A rota pública de versão respondeu HTTP 200 após a atualização. Na Web/PWA, o checkout continua pelo Mercado Pago.
 - [x] Credencial e notificações em tempo real configuradas. O Pub/Sub recebeu as notificações de teste enviadas pela Play Console e a fila estava vazia depois que a API iniciou o consumo.
 - [x] A tela de planos distingue falha de consulta ao SobraAí de falha no Google Play e mantém os benefícios visíveis. O APK de debug foi gerado, os testes JVM passaram e o código compartilhado compilou para Android e para os alvos iOS.
-- [x] AAB `release` 1.5.4, `versionCode 154`, gerado em 12/12/2026 no commit `7e55425`. Testes, lint e build passaram. Assinatura conferida com a nova chave, alias `upload`.
+- [x] Evidência histórica: AAB `release` 1.5.4, `versionCode 154`, gerado em 12/12/2026 no commit `7e55425`. Testes, lint e build passaram naquela execução. A assinatura usa a candidata anterior, SHA-1 `10:FF:…:A3:BD`, cuja solicitação foi cancelada; esse pacote não está aprovado para envio com a candidata criada em 14/12.
 - [x] Tentativa de envio realizada. O Google recusou a nova chave antes da ativação. Rascunho interno salvo com nome e notas, sem AAB aceito.
-- [ ] **Bloqueio atual.** O Google recebeu a nova chave e informou a ativação em **14/12/2026 às 12h16 de Brasília (15h16 UTC)**. Até lá, uploads de novos AABs e APKs ficam bloqueados.
-- [ ] Após a ativação, conferir o certificado ativo e reenviar o AAB assinado à faixa interna. Se o código mudar, gerar, testar e assinar o novo candidato.
+- [x] Histórico consultado em 14/12: solicitações em 10/12 às 11h08 e 12/12 às 12h16; cancelamento da segunda em 12/12 às 12h17. O certificado removido corresponde à candidata anterior. Horários conforme exibidos no registro do Console.
+- [x] Nova candidata criada e validada localmente em 14/12: RSA 3072, alias `upload`, SHA-1 `C8:5D:96:C9:CF:28:C3:EA:D6:FC:3B:42:84:EC:5B:00:8C:67:B1:6D`. Chaves anteriores preservadas. [Caminhos e conferências](android-upload-key.md).
+- [x] Proprietário enviou o PEM e concluiu **Request**. Nova redefinição registrada em **14/12/2026 às 13h59 de Brasília (16h59 UTC)**. A notificação do Google confirmou o SHA-1 `C8:5D:…:B1:6D` e a ativação em **16/12/2026 às 13h59 de Brasília (16h59 UTC)**.
+- [ ] **Bloqueio atual:** aguardar a ativação da solicitação, que está **pendente/em processamento**, e comparar o certificado ativo após o prazo acima. O Google informa bloqueio de novos uploads de AABs/APKs até esse horário. Não cancelar nem repetir a solicitação. O prazo antigo de 14/12 às 12h16 de Brasília pertencia à solicitação cancelada.
+- [ ] Após a ativação, baixar o certificado da seção de upload e comparar o SHA-1. Só então preparar, validar e assinar o AAB 1.5.4 com a candidata correta e enviá-lo à faixa interna.
 - [ ] Criar e ativar a assinatura `premium` e os planos base autorrenováveis `monthly` e `yearly`, conferindo preços e países. O catálogo depende de um pacote aceito com Google Play Billing.
 - [ ] Configurar testadores e contas de teste de licença, disponibilizar a versão interna e instalar por essa faixa.
 - [ ] Validar no mesmo AAB os planos, preços, aprovação, compra pendente e recusada, restauração, renovação, cancelamento e acesso na mesma conta no Android e na Web. Falta validar o fluxo completo em aparelho.
@@ -20,6 +23,18 @@
 [Passo a passo de 12/12 e pendências detalhadas](#registro-da-execução-de-12122026--publicação-android).
 
 [Roteiro de Google Play Billing](../backend/docs/google-play-billing.md) · [Roteiro mobile](../mobile/docs/premium.md)
+
+## Atualização de 14/12/2026 — histórico e nova candidata
+
+O [registro de atividades](https://play.google.com/console/u/1/developers/5176627783640493800/activity-log?from=2026-11-15&to=2026-12-14) mostrou duas solicitações e o cancelamento da segunda, removendo o mesmo SHA-256 `5D:5E:8E:FA:B0:3F:A9:73:8F:4E:37:DE:0E:00:55:C3:25:1F:86:61:C9:5C:8E:0A:5B:86:46:77:03:65:16:8F`. Esse hash foi comparado com o PEM privado anterior e corresponde ao SHA-1 `10:FF:…:A3:BD`. As ações aparecem vinculadas à conta do proprietário, mas isso não identifica a pessoa ou ferramenta que operava a sessão. A documentação histórica de 12/12 não incluía essa informação e não comprova que a solicitação continuou pendente.
+
+O certificado `upload_cert (3).der`, baixado em 14/12 às 13h39, ainda corresponde ao SHA-1 antigo `AB:A2:A1:34:EB:8B:6C:64:45:7E:4E:F9:F5:D5:14:8D:F5:65:97:41`. O `deployment_cert.der` é o certificado de assinatura do app pelo Google, com SHA-1 `AC:FE:FC:4A:24:EB:28:EB:D7:27:A0:BE:E0:BF:5B:E1:E0:09:6C:E1`; ele não é a chave de upload.
+
+O suporte recebeu o caso **1-5881000041947**, “Discrepancy in upload key reset history”, com status Em aberto e previsão informada de resposta por e-mail em até dois dias úteis, podendo levar mais tempo. Depois, o usuário decidiu seguir com uma nova chave e não depender dessa resposta. O chamado não foi fechado e nenhum acompanhamento automático foi criado.
+
+A nova candidata está em `C:/Users/kaiqu/Documents/Chaves SobraAi/Google Play/Chave de upload 2026-12-14/`. O JKS, as exportações PEM/DER e o acesso à chave privada foram validados; o índice, os estados e o inventário SHA-256 da pasta privada foram atualizados. As chaves e senhas anteriores foram preservadas. O proprietário enviou o PEM e concluiu **Request**. A consulta posterior confirmou o estado **pendente/em processamento**, o registro da nova redefinição às **13h59 de 14/12/2026** e a notificação com o SHA-1 correto. O Google informou literalmente **Dec 16, 2026, 4:59 PM UTC**, equivalente a **16/12/2026 às 13h59 de Brasília**. A ativação ainda deve ser conferida após esse prazo. Nenhum `.aab` foi gerado ou assinado em 14/12 nesta tarefa; o projeto permanece em `1.5.4`/`154`, sem mudança de código, configuração Gradle, commit, push ou deploy.
+
+No Console, a produção continua em 1.5.3, a 1.5.4 está em rascunho na faixa interna com o erro do envio anterior, a faixa interna está inativa e sem lista de testadores e a página Assinaturas informa que o app ainda não tem assinaturas. O formulário de redefinição foi preparado com motivo **Other** e depois concluído pelo proprietário. A página de assinatura passou a oferecer **Cancel request** e desabilitar **Request reset**, junto ao aviso do prazo de ativação; nenhum desses controles foi acionado durante a conferência.
 
 ## Implementação e evidências locais
 
@@ -73,6 +88,8 @@ O app nativo de iPhone, a validação Swift/Xcode, o faturamento nativo e a publ
 
 ## Registro da execução de 12/12/2026 — publicação Android
 
+**Registro histórico, complementado pela atualização de 14/12 acima.** O cancelamento encontrado no registro de atividades impede usar o prazo antigo como comprovação de ativação. Os caminhos Desktop abaixo descrevem a organização daquela data; a pasta privada atual fica em `C:/Users/kaiqu/Documents/Chaves SobraAi`.
+
 Este registro descreve as ações do agente nesta sessão. O código estava na `main`, revisão `7e55425`, com o commit anterior `a470d0a` e diretório de trabalho limpo antes desta documentação. O checkout usado foi `C:/Users/kaiqu/Desktop/Projetos/SobraAi`. A versão Android configurada era `1.5.4`, `versionCode 154`.
 
 ### Erros do agente e limites da evidência
@@ -124,9 +141,9 @@ SHA-256 do AAB `E36C741F77273B775D56DFD8F146CCF88721FDC6F78704B25DEFF18AB6BADE44
 
 ### O que falta terminar, na ordem
 
-1. Após **14/12/2026 às 12h16 em Brasília**, conferir no Play Console que a chave ativa corresponde ao SHA-1 novo. Se o Google ainda recusar, consultar o estado da solicitação e o suporte com a notificação existente. Uma nova solicitação não foi indicada pela evidência coletada.
-2. Conferir se o candidato continua sendo o mesmo commit e `versionCode`. Se o código mudar, repetir build, verificações e assinatura do novo candidato. Se permanecer igual, conferir o hash do AAB já preparado.
-3. Reenviar o AAB assinado ao rascunho interno e confirmar que o Google o aceita. Resolver os erros que o Console eventualmente apresentar.
+1. Aguardar **16/12/2026 às 13h59 de Brasília (16h59 UTC)**, prazo confirmado pelo Google para a candidata de 14/12, conforme o [guia atualizado](android-upload-key.md). A solicitação já está pendente; não repetir nem cancelar e não usar o prazo da solicitação antiga.
+2. Após ativação e comparação do certificado ativo, conferir código e `versionCode`, executar as verificações de release e preparar o AAB com a chave correta. O hash histórico do pacote de 12/12 não comprova assinatura pela candidata de 14/12.
+3. Enviar o AAB assinado ao rascunho interno e confirmar que o Google o aceita. Resolver os erros que o Console eventualmente apresentar.
 4. Configurar os testadores da faixa interna e as contas de teste de licença, revisar e disponibilizar a versão interna.
 5. Conferir a configuração de produção do Google Play Billing. O roteiro exige migration 14, credencial própria da API do Google Play, permissões da conta de serviço, notificações Pub/Sub e catálogo `premium` com planos base `monthly` e `yearly`. A configuração efetiva desses itens não foi revalidada nesta sessão. As evidências anteriores da migration 14 e do Pub/Sub estão no início deste documento e precisam ser conferidas durante os testes. Seguir o [roteiro de Google Play Billing](../backend/docs/google-play-billing.md).
 6. Instalar pela faixa interna e validar mensal/anual, preços, aprovação, compra pendente, recusa, cancelamento da compra, restauração, renovação, encerramento da renovação e acesso na mesma conta da Web. Conferir biometria, sessão, arquivos e demais recursos do candidato.

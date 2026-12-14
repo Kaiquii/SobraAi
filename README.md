@@ -11,7 +11,7 @@ Monorepo do SobraAi, com os projetos mobile, web, administrativo e back-end. Cad
 
 ## Publicação Android pendente
 
-A versão 1.5.4 está compilada e assinada. O Google informou a ativação da nova chave de upload para **14/12/2026 às 12h16 de Brasília**. Depois faltam reenviar o AAB à faixa interna, configurar catálogo e testadores, validar as compras e promover o mesmo pacote à produção. O [registro de publicação do Premium](docs/pendencias-premium-publicacao.md) reúne o estado atual, as evidências e os passos restantes.
+A produção continua na versão 1.5.3; a 1.5.4 (`versionCode 154`) está em rascunho na faixa interna. A nova solicitação de chave de upload foi registrada em **14/12/2026 às 13h59 de Brasília** e está **pendente/em processamento**. O Google confirmou a ativação para **16/12/2026 às 13h59 de Brasília (16h59 UTC)**, com SHA-1 correspondente à chave criada em 14/12. Até lá, o Google bloqueia novos uploads de AABs/APKs. Após o prazo, conferir o certificado ativo antes de gerar e assinar o AAB. Depois faltam configurar catálogo e testadores, validar as compras na faixa interna e promover o mesmo pacote à produção. O prazo antigo de 14/12 pertencia à solicitação cancelada de 12/12. Consulte a [chave de upload Android](docs/android-upload-key.md) e o [registro de publicação do Premium](docs/pendencias-premium-publicacao.md).
 
 ## Desenvolvimento e validação
 
