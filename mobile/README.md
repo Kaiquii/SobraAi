@@ -60,14 +60,19 @@ A versão configurada continua `1.5.4`, código `154`. A candidata de upload cri
 em 14/12/2026 está na pasta privada `Chaves SobraAi`, fora deste repositório.
 O keystore, o certificado público e o alias para a próxima assinatura estão
 documentados no [guia da chave de upload](../docs/android-upload-key.md).
-A solicitação foi registrada em **14/12/2026 às 13h59 de Brasília** e está
-**pendente/em processamento**. O Google confirmou a ativação para
-**16/12/2026 às 13h59 de Brasília (16h59 UTC)**, com o SHA-1 da candidata correta.
-O prazo da solicitação cancelada de 12/12 não vale para a nova candidata.
+A chave está **ativa, confirmada em 16/12/2026** pela comparação do certificado
+de upload baixado do Google com o DER local: SHA-1 e SHA-256 idênticos.
+A solicitação de 14/12 tinha ativação prevista para **16/12 às 13h59 de Brasília
+(16h59 UTC)** e o aviso de processamento já não aparece na página de assinatura.
 
-Não gerar o AAB antes da ativação e da comparação do certificado ativo. A preparação e a validação do candidato
-continuam seguindo o [fluxo de release](docs/ai-workflow.md) e as
-[regras de publicação Android](rules.md#publicação-android-na-google-play).
+O AAB 1.5.4 foi gerado e assinado com a chave ativa em 16/12; build, lint, R8 e
+verificação da assinatura passaram. O Google aceitou o pacote 154 e a versão foi
+enviada à revisão em produção, com lançamento completo (100%) e publicação
+gerenciada desativada. Em 16/12, o Console confirmou **Alterações em análise**,
+com verificações rápidas em andamento; a distribuição ainda depende do Google.
+O proprietário dispensou explicitamente a validação interna e autorizou o envio
+sem comprovar compras em aparelho, que testará depois. Arquivo e hash estão no
+[registro da chave](../docs/android-upload-key.md#aab-assinado-em-1612).
 
 ## Build iOS no Mac
 
