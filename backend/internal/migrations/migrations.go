@@ -108,8 +108,6 @@ func Up(db *gorm.DB) error {
 	})
 }
 
-// Validate checks that the database is fully compatible with this binary without
-// creating tables, acquiring write locks, or applying migrations.
 func Validate(db *gorm.DB) error {
 	if db == nil {
 		return errors.New("conexao com o banco nao inicializada")

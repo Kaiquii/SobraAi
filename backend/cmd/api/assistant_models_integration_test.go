@@ -42,7 +42,6 @@ func TestIntegrationAssistantModelSettings(t *testing.T) {
 	if err := migrations.Up(db); err != nil {
 		t.Fatal(err)
 	}
-	// Replay only the additive upgrade from the last published schema.
 	if err := db.Exec("DROP TABLE assistant_model_preferences; DELETE FROM schema_migrations WHERE version = 9").Error; err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +61,6 @@ func TestIntegrationAssistantModelSettings(t *testing.T) {
 	database.DB = db
 	http.DefaultTransport = modelCatalogIntegrationTransport{base: previousTransport}
 	t.Cleanup(func() { database.DB, http.DefaultTransport = previousDB, previousTransport })
-	// A legacy shortlist must no longer hide models from the dynamic catalog.
 	t.Setenv("OPENROUTER_MODELS", "mock/api:free")
 	t.Setenv("OPENROUTER_API_KEY", "harness-only")
 	t.Setenv("JWT_SECRET", "model-settings-harness-only")
@@ -157,7 +155,6 @@ func TestIntegrationAssistantModelSettings(t *testing.T) {
 	if after := request("GET", base+"/model-preference", ownerToken, "", 200); after["model_id"] != "mock/settings-b:free" {
 		t.Fatal("rejected write changed preference")
 	}
-	// A removed model falls back without rewriting the user's stored choice.
 	if err := db.Exec("UPDATE assistant_model_preferences SET model_id = 'mock/retired:free' WHERE user_id = ?", owner.ID).Error; err != nil {
 		t.Fatal(err)
 	}

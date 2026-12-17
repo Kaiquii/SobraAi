@@ -1,6 +1,5 @@
 package com.example.appfinanceiro.core.update
 
-/** Store/version protocols are native capabilities; update decisions and UI are common. */
 interface AppUpdates {
     val installedVersionCode: Int
     val installedVersionName: String

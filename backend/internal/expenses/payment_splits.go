@@ -23,8 +23,6 @@ func normalizePaymentSource(source string) string {
 	}
 }
 
-// ValidatePaymentSplits validates and normalizes a split payment. An empty
-// split list remains supported for legacy clients that send payment_source.
 func ValidatePaymentSplits(total float64, legacySource string, inputs []PaymentSplitInput) ([]PaymentSplitInput, string, error) {
 	if total <= 0 {
 		return nil, "", fmt.Errorf("valor da despesa deve ser maior que zero")
@@ -64,8 +62,6 @@ func ValidatePaymentSplits(total float64, legacySource string, inputs []PaymentS
 	return normalized, normalized[0].PaymentSource, nil
 }
 
-// PaymentSplitsOrLegacy returns a single inferred split for expenses created
-// before split payments were introduced.
 func PaymentSplitsOrLegacy(expense Expense) []PaymentSplit {
 	if len(expense.PaymentSplits) > 0 {
 		return expense.PaymentSplits
@@ -76,8 +72,6 @@ func PaymentSplitsOrLegacy(expense Expense) []PaymentSplit {
 	return nil
 }
 
-// HydratePaymentSplits makes legacy expenses use the same response shape as
-// split-payment expenses without persisting any new rows in the database.
 func HydratePaymentSplits(expense *Expense) {
 	if expense == nil || len(expense.PaymentSplits) > 0 {
 		return

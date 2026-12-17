@@ -4,6 +4,13 @@
 
 Mantenha novas regras e outros documentos Markdown globais em `docs/`. Na raiz ficam o `README.md` e o ponto de entrada `AGENTS.md`.
 
+## Código sem comentários
+
+Não adicionar comentários explicativos no código, testes, scripts ou configurações.
+Explicações ficam em Markdown. A [política completa](codigo-sem-comentarios.md)
+define as diretivas técnicas preservadas e a conferência obrigatória do harness.
+Esse documento integra o contexto comum dos quatro projetos em `project-rules.json`.
+
 ## Como usar o contexto do harness
 
 1. Identifique os projetos que a tarefa afeta. Inclua o backend se houver mudança no contrato da API.

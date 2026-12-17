@@ -250,8 +250,6 @@ func TestBudgetCentRoundingAndCalendarBoundary(t *testing.T) {
 	}
 }
 
-// Checking only the model's operation=budget missed the failure in the 01/11
-// video: the final answer repeated statistics instead of proposing a reference.
 func TestBudgetDeliversProposedTargetFromVerifiedHistory(t *testing.T) {
 	query := financialReadQuery{Periods: []financialReadPeriod{{Year: 2032}}, CategoryName: "Uber/99", GroupBy: "month", Operation: "budget"}
 	for _, test := range []struct {
@@ -269,7 +267,6 @@ func TestBudgetDeliversProposedTargetFromVerifiedHistory(t *testing.T) {
 			for i, amount := range test.amounts {
 				rows = append(rows, guidanceTestExpense(1, amount, i+1))
 			}
-			// Partial and future values must not inflate the proposal.
 			rows = append(rows, guidanceTestExpense(1, 9999, 6), guidanceTestExpense(1, 9999, 7))
 			reply, result, err := renderFinancialGuidance(query, 41, rows, nil, map[uint]string{1: "Uber/99"}, guidanceTestNow())
 			if err != nil || result["suggested_monthly_target"] != test.want {

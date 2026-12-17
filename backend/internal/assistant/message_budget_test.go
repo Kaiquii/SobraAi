@@ -108,7 +108,6 @@ func TestChatMessageAllowsOnlyOneBoundedGenerationWithFallback(t *testing.T) {
 			if _, err := generator.generateText(GeminiRequest{}); err == nil || calls != wantCalls {
 				t.Fatalf("second generation spent another call: %d %v", calls, err)
 			}
-			// Even another client shares the budget of this same HTTP message.
 			other, err := newAssistantGeneratorForModel(ctx, "test/third:free")
 			if err != nil {
 				t.Fatal(err)

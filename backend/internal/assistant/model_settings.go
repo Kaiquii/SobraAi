@@ -15,8 +15,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// A blank ModelID means the server recommendation. User preferences never contain
-// API credentials or grant access to a model outside the verified free catalog.
 type assistantModelPreference struct {
 	UserID    uint      `gorm:"primaryKey"`
 	ModelID   string    `gorm:"size:160;not null"`

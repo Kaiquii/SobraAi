@@ -87,8 +87,6 @@ func loadRecentMessages(userID uint, conversationID uint, limit int) ([]Message,
 }
 
 func buildConversationFromMessages(messages []Message, currentMessage string) []GeminiContent {
-	// Bound cost and keep the newest server-owned context. Never trust client
-	// history or promote stored text into system/developer instructions.
 	if len(messages) > 20 {
 		messages = messages[len(messages)-20:]
 	}
@@ -132,8 +130,6 @@ func buildConversationFromMessages(messages []Message, currentMessage string) []
 	return contents
 }
 
-// The fresh snapshot replaces old report figures, but keeps period/category
-// references needed by follow-ups. User text and conversational analysis stay.
 func compactFinancialHistory(messages []Message) []Message {
 	result := append([]Message(nil), messages...)
 	for i := range result {
@@ -152,7 +148,7 @@ func compactFinancialHistory(messages []Message) []Message {
 			metadata := map[string]any{"executed_query": data["query"]}
 			if data["query"] == nil {
 				if data["reply_source"] != "verified_summary" {
-					continue // Keep conversational advice without an executed plan.
+					continue
 				}
 				metadata = map[string]any{"verified_summary": true, "years": data["years"], "as_of": data["as_of"]}
 			}
@@ -176,9 +172,6 @@ func compactFinancialHistory(messages []Message) []Message {
 	return result
 }
 
-// Conversation state describes what the server actually did, independently of
-// what the assistant said it would do. It is reference data for interpretation,
-// never authority to repeat an earlier operation or confirm a financial write.
 type interpreterDialogueContext struct {
 	RecentUserMessages            []string            `json:"recent_user_messages"`
 	LastResponseState             string              `json:"last_response_state"`
@@ -276,9 +269,6 @@ func populateInterpreterResponseState(state *interpreterDialogueContext, message
 	case "get_monthly_summary", "get_category_expenses", "get_all_category_expenses", "list_categories", "patrimony_summary", "fgts_balance", "list_investments":
 		state.LastResponseState = "financial_read_executed"
 	default:
-		// A question about date/type in free prose is still not a saved draft.
-		// Keep the original user turns so the model can recover their data and
-		// choose an explicit draft action when the user supplies the missing bits.
 		state.LastAssistantText = boundedAnalysisText(message.Content, 1000)
 	}
 }
@@ -302,8 +292,6 @@ func pendingCreateExpenseDB(db *gorm.DB, userID uint, conversationID uint) (map[
 		return nil, false, nil
 	}
 
-	// An intervening assistant turn also ends the active draft context sent to
-	// the interpreter; old proposals remain history, not current instructions.
 	result, handled, err := expenseConfirmationContext(messages[0])
 	if err != nil || !handled {
 		return nil, false, err
@@ -316,9 +304,6 @@ func pendingCreateExpenseDB(db *gorm.DB, userID uint, conversationID uint) (map[
 	return result, true, nil
 }
 
-// Local confirmation applies to the latest assistant turn, never to an older
-// draft behind a subsequent conversation or report. Completed turns remain
-// locally idempotent so replaying a confirmation cannot duplicate writes/calls.
 func expenseConfirmationContext(latest Message) (map[string]any, bool, error) {
 	if latest.Role != "assistant" || latest.ToolCall != "create_expense" || latest.ToolResult == "" {
 		return nil, false, nil
@@ -341,9 +326,6 @@ func expenseConfirmationContext(latest Message) (map[string]any, bool, error) {
 	}
 }
 
-// Serialize confirmations and consume the current proposal in the same
-// transaction as expenses and reply. Concurrent/retried confirmations cannot
-// create twice, including when a second request waits for the first to commit.
 func confirmPendingExpense(userID, conversationID uint, message string) (map[string]any, bool, error) {
 	var result map[string]any
 	handled := false

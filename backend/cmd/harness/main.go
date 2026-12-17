@@ -1,4 +1,3 @@
-// Command harness runs a bounded implement -> validate -> review workflow.
 package main
 
 import (
@@ -29,8 +28,6 @@ type mainBranchPolicy struct {
 	refs map[string]bool
 }
 
-// Branch inspection is read-only. A policy failure never checks out, deletes,
-// resets or recreates a branch, so the user's working files remain untouched.
 func readMainBranchPolicy(ctx context.Context, root string, run runner) (mainBranchPolicy, error) {
 	if err := ctx.Err(); err != nil {
 		return mainBranchPolicy{}, err
@@ -138,8 +135,6 @@ func validate(ctx context.Context, root string, run runner, log io.Writer) error
 	return run(ctx, root, "sh", []string{filepath.Join(root, "scripts", "test.sh")}, "", log)
 }
 
-// pipeline never considers an agent's success message sufficient: both the
-// deterministic test gate and a separate read-only review must succeed.
 func pipeline(ctx context.Context, root, dir, cli, task string, attempts int, run runner) (err error) {
 	return pipelineWithBranchPolicy(ctx, root, dir, cli, task, attempts, run, nil)
 }
@@ -339,7 +334,6 @@ func executeWithRunner(args []string, run runner) error {
 	if *mode == "prepare" {
 		return writeJSON(filepath.Join(dir, "result.json"), verdict{"prepared", "Task prepared; no agent executed"})
 	}
-	// Only one mutating pipeline may run in this checkout at a time.
 	lockPath := filepath.Join(base, "active.lock")
 	lock, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 	if err != nil {

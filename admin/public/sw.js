@@ -22,7 +22,6 @@ self.addEventListener("activate", (event) => {
     .then(() => self.clients.claim()));
 });
 
-// HTML, API, RSC e HMR sempre seguem a rede; apenas assets estáticos entram no cache.
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);

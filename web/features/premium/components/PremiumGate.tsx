@@ -32,7 +32,6 @@ export function PremiumGate({ feature, origin, children, onClose }: {
     <div className="grid gap-4">
       <p className="text-sm text-slate-600 dark:text-slate-300">{description}</p>
       {onClose ? (
-        // Replace the modal's history entry so its dismissal cannot undo this navigation.
         <Button className="justify-self-start" onClick={() => window.location.replace(plansHref)}>Ver planos Premium</Button>
       ) : (
         <Link className={buttonClassName({ className: "justify-self-start" })} href={plansHref}>Ver planos Premium</Link>

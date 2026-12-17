@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.*
 
 data class InvestmentCategoriesUiState(
     val categories: List<InvestmentCategory> = emptyList(),
-    /** Only a catalog GET returning 404 enables the legacy text contract. */
     val supported: Boolean? = null,
     val loading: Boolean = false,
     val loadError: String? = null,
@@ -39,7 +38,6 @@ class InvestmentCategoriesViewModel(private val repository: InvestmentCategories
             mutable.value = InvestmentCategoriesUiState()
         }
         val generation = sessionGeneration
-        // A previous 404 is a compatibility result, not a catalog to cache after publication.
         launchLatest("investment-categories", listOf(sessionToken, readRevision),
             reuseRecent = !retry && mutable.value.supported != false) {
             mutable.update { it.copy(loading = true, loadError = it.loadError.takeIf { _ -> it.supported == true }) }
@@ -97,7 +95,6 @@ class InvestmentCategoriesViewModel(private val repository: InvestmentCategories
     }
 
     private fun protected(category: InvestmentCategory): Boolean {
-        // Check the current catalog as well, so a stale caller cannot bypass protection.
         if (!category.is_default && mutable.value.categories.none { it.id == category.id && it.is_default }) return false
         mutable.update { it.copy(mutationError = "As categorias padrão são protegidas e não podem ser alteradas ou excluídas.") }
         return true
@@ -142,7 +139,6 @@ class InvestmentCategoriesViewModel(private val repository: InvestmentCategories
                         }
                         else -> {
                             mutable.update { it.copy(mutationError = error.userMessageOr("Não foi possível salvar a categoria.")) }
-                            // A missing item is stale data, never evidence of an unsupported catalog.
                             if (error is ApiResponseException && error.statusCode == 404) refresh(sessionToken)
                         }
                     }

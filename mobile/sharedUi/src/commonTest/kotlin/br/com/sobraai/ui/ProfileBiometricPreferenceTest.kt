@@ -31,7 +31,6 @@ class ProfileBiometricPreferenceTest {
         controller.setBiometricEnabled(true)
         assertEquals(1, sensor.calls)
         assertEquals(saved.copy(biometricEnabledEmails = saved.biometricEnabledEmails + saved.email), memory.content.value)
-        // Disabling remains possible even if the sensor is no longer available.
         sensor.available = false
         controller.setBiometricEnabled(false)
         assertEquals(1, sensor.calls)

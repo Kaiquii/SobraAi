@@ -26,8 +26,6 @@ const assistantIntentMaxOutputTokens = 2048
 
 var errRouterFallbackWindowClosed = errors.New("assistant fallback start window closed")
 
-// OpenRouterError deliberately contains no upstream message, request, or token.
-// Providers can include submitted content in errors; never return or log it.
 type OpenRouterError struct {
 	Code              string
 	RetryAfterSeconds int
@@ -91,8 +89,6 @@ type openRouterResponse struct {
 	} `json:"error"`
 }
 
-// Diagnostics are a closed enum: provider text, returned model IDs and parser
-// errors can contain private data and must never become log fields.
 type routerInvalidResponseReason uint8
 
 const (
@@ -161,9 +157,6 @@ func newAssistantGeneratorForModel(ctx context.Context, modelID string) (textGen
 	if err != nil {
 		return nil, err
 	}
-	// Empty means server-owned automatic routing. Explicit legacy selections
-	// are prioritized only while present in the verified free catalog; the HTTP
-	// handler validates request-supplied IDs before reaching this constructor.
 	models = orderedAssistantModels(models, modelID)
 	hash := sha256.Sum256([]byte(key))
 	return &openRouterClient{
@@ -203,8 +196,6 @@ func (client *openRouterClient) generateText(request GeminiRequest) (string, err
 	if assistantMessageBudgetExhausted(client.ctx) {
 		return "", OpenRouterError{Code: "assistant_message_limit", StatusCode: http.StatusTooManyRequests}
 	}
-	// Keep the caller's order, but never submit the same model twice, even when
-	// a catalog or manually constructed client contains duplicate IDs.
 	models := make([]AssistantModel, 0, len(client.models))
 	seen := make(map[string]bool, len(client.models))
 	for _, model := range client.models {
@@ -213,8 +204,6 @@ func (client *openRouterClient) generateText(request GeminiRequest) (string, err
 			seen[model.ID] = true
 		}
 	}
-	// One generation owns the whole distinct pool. A second client/stage cannot
-	// spend unused candidates after success or failure.
 	if !beginAssistantGeneration(client.ctx, len(models)) {
 		return "", OpenRouterError{Code: "assistant_message_limit", StatusCode: http.StatusTooManyRequests}
 	}
@@ -283,9 +272,6 @@ func (client *openRouterClient) generateText(request GeminiRequest) (string, err
 			pause := 60
 			if typed.StatusCode == http.StatusTooManyRequests {
 				pause = 15 * 60
-				// With no alternative, a fifteen-minute rotation penalty only
-				// locks everyone out longer than the provider requested. Still
-				// honor Retry-After and never retry inside the same message.
 				if len(models) == 1 {
 					pause = 30
 				}
@@ -293,16 +279,11 @@ func (client *openRouterClient) generateText(request GeminiRequest) (string, err
 			setRouterCooldown(cooldownKey, max(typed.RetryAfterSeconds, pause))
 			lastError.RetryAfterSeconds = routerCooldownRemaining(cooldownKey)
 		}
-		// Do not buy another generated answer just to repair rejected content.
-		// The chat fallback is for unavailable providers, not semantic retries.
 		if typed.Code == "assistant_invalid_response" && client.ctx.Value(assistantMessageBudgetKey{}) != nil {
 			return "", lastError
 		}
 	}
 	if len(models) > 0 {
-		// The response controls when a NEW message may use any model, not
-		// when the last failed model may be retried. Include candidates not
-		// visited because the fallback start window or allowance ended.
 		lastError.RetryAfterSeconds = modelPoolCooldownSeconds(client.account, models)
 	}
 	return "", lastError
@@ -322,8 +303,6 @@ func modelPoolCooldownSeconds(account string, models []AssistantModel) int {
 	return earliest
 }
 
-// This bounds when another provider may be started, not the response time of
-// an attempt already in flight. All attempts share the original 45s deadline.
 func routerFallbackCanStart(ctx context.Context, before, now time.Time) bool {
 	if before.IsZero() {
 		return true
@@ -355,14 +334,9 @@ func (client *openRouterClient) generateWithModel(ctx context.Context, model Ass
 		interrupted, _ := routerRequestInterruption(ctx, ctx.Err(), req.DebugStage)
 		return "", false, interrupted
 	}
-	// Another in-flight request can discover an account-wide limit after this
-	// generation started. Recheck at the actual attempt boundary so its fallback
-	// neither spends another user's allowance nor sends another provider call.
 	if retry := routerCooldownRemaining(client.account); retry > 0 {
 		return "", false, OpenRouterError{Code: "assistant_quota_exceeded", StatusCode: http.StatusTooManyRequests, RetryAfterSeconds: retry, Global: true}
 	}
-	// Check immediately before reserving/sending: serializing the payload must
-	// not let a late fallback consume quota or quarantine an uncalled model.
 	if !routerFallbackCanStart(ctx, fallbackBefore, time.Now()) {
 		return "", false, errRouterFallbackWindowClosed
 	}
@@ -422,8 +396,6 @@ func (client *openRouterClient) generateWithModel(ctx context.Context, model Ass
 		return invalidRouterResponse(req.DebugStage, routerResponseModelMismatch)
 	}
 	if req.DebugStage == "assistant_intent" {
-		// JSON parsing happens before success so even models without native JSON
-		// formatting can fall back safely without executing an invalid intent.
 		var envelope map[string]json.RawMessage
 		_ = json.Unmarshal([]byte(cleanJSONText(text)), &envelope)
 		if payload.ResponseFormat["type"] == "json_schema" || envelope["action"] != nil {
@@ -442,17 +414,12 @@ func (client *openRouterClient) generateWithModel(ctx context.Context, model Ass
 			return invalidRouterResponse(req.DebugStage, routerIntentUnsupported)
 		}
 		if intent.Intent == "financial_query" && payload.ResponseFormat["type"] != "json_schema" {
-			// Optional query controls have the same meaning with every response
-			// format. Reuse the native adapter only for this read-only action;
-			// legacy expense masks and conflicting creation plans remain intact.
 			normalized, err := normalizeAssistantSchemaResponse(cleanJSONText(text))
 			if err != nil {
 				return invalidRouterResponse(req.DebugStage, routerIntentJSONInvalid)
 			}
 			text = normalized
 		}
-		// A read plan cannot also be an expense mutation. Reject the conflict
-		// before publishing any model output or marking this model successful.
 		if intent.Intent == "create_expense" && intent.provided["query"] != nil {
 			return invalidRouterResponse(req.DebugStage, routerIntentConflictingAction)
 		}
@@ -467,9 +434,6 @@ func (client *openRouterClient) generateWithModel(ctx context.Context, model Ass
 	return text, true, nil
 }
 
-// Client timeouts cover response-body reads as well as waiting for headers.
-// Log only a fixed interruption reason; transport errors may contain request
-// URLs, provider details or submitted content and must never be logged raw.
 func routerRequestInterruption(ctx context.Context, err error, stage string) (OpenRouterError, bool) {
 	contextError := ctx.Err()
 	if errors.Is(contextError, context.Canceled) || (contextError == nil && errors.Is(err, context.Canceled)) {
@@ -485,9 +449,6 @@ func routerRequestInterruption(ctx context.Context, err error, stage string) (Op
 	return OpenRouterError{}, false
 }
 
-// An explicit question must not become an expense draft merely because the
-// model labelled it as a creation. This guard only rejects; it never guesses a
-// different intent or extracts financial values from the user's message.
 func routerLastUserRequestsRead(req GeminiRequest) bool {
 	for index := len(req.Contents) - 1; index >= 0; index-- {
 		role := strings.TrimSpace(req.Contents[index].Role)
@@ -559,15 +520,10 @@ func routerPayload(model AssistantModel, req GeminiRequest) (openRouterRequest, 
 		if model.SupportsStructuredOutputs && model.ID != legacyJSONAssistantModelID {
 			payload.ResponseFormat = assistantResponseFormat(req.CategoryNames)
 		} else if model.SupportsResponseFormat {
-			// Qualification on 2026-11-01 reproduced wrong action selection with
-			// this model's native anyOf decoder (including cancel for a purchase).
-			// JSON object preserves understanding; Go still validates every plan.
 			payload.ResponseFormat = map[string]any{"type": "json_object"}
 		}
 	}
 	if req.DebugStage == "assistant_intent" && model.CanDisableReasoning {
-		// Interpretation has a shared output budget. Disable optional
-		// reasoning, rather than merely hiding it and consuming the same budget.
 		enabled, _ := req.GenerationConfig["enable_reasoning"].(bool)
 		payload.Reasoning = map[string]bool{"enabled": enabled}
 	}
@@ -579,9 +535,6 @@ func routerPayload(model AssistantModel, req GeminiRequest) (openRouterRequest, 
 			payload.Messages = append([]openRouterMessage{{Role: "system", Content: instruction}}, payload.Messages...)
 		}
 	}
-	// Bytes are a conservative token bound, including multilingual input. Keep
-	// all system instructions and the current message; discard only older turns.
-	// A model too small for those mandatory messages safely falls back instead.
 	if model.ContextLength <= 512 {
 		return openRouterRequest{}, OpenRouterError{Code: "assistant_model_context_exceeded", StatusCode: http.StatusRequestEntityTooLarge}
 	}
@@ -643,8 +596,6 @@ func classifyRouterError(response *http.Response, result openRouterResponse) Ope
 			source, _ := metadata["limit_source"].(string)
 			typeName, _ := metadata["error_type"].(string)
 			message := strings.ToLower(result.Error.Message)
-			// Provider limits can carry rate-limit headers too. Headers alone
-			// must not turn an explicitly identified provider into an account ban.
 			if provider != "" {
 				global = false
 			}
@@ -660,9 +611,6 @@ func classifyRouterError(response *http.Response, result openRouterResponse) Ope
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
 		return OpenRouterError{Code: "assistant_invalid_request", StatusCode: status}
 	case http.StatusNotFound:
-		// A request denied by the data policy is model-specific: rotate while
-		// keeping deny. Never spend the next message discovering the same
-		// incompatible route again, and never enable collection to recover.
 		if result.Error != nil && strings.Contains(strings.ToLower(result.Error.Message), "data policy") {
 			return OpenRouterError{Code: "assistant_models_unavailable", StatusCode: status, RetryAfterSeconds: max(retry, 300)}
 		}
@@ -732,7 +680,6 @@ func routerRateLimitReset(value string) int {
 	if err != nil || unix <= 0 {
 		return routerRetryAfter(value)
 	}
-	// Gateways expose reset instants in Unix seconds or milliseconds.
 	if unix > 1e12 {
 		unix /= 1000
 	}

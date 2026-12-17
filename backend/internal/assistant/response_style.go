@@ -1,7 +1,5 @@
 package assistant
 
-// Apply only to user-visible prose, never to the surrounding intent JSON or
-// structured financial data. All generation paths share the same presentation.
 const assistantReplyStyle = `Estilo da mensagem visivel ao usuario:
 - Escreva em portugues brasileiro natural, claro e acolhedor, com detalhes proporcionais ao pedido.
 - Comece pela resposta principal. Separe ideias em paragrafos curtos, com uma linha em branco entre blocos.

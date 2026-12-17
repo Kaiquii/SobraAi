@@ -44,7 +44,6 @@ class AssistantViewModel(
     private var messagesJob: Job? = null
     private val deletions = mutableMapOf<Int, Job>()
 
-    /** Session changes cancel every operation before another account can see its result. */
     fun bindSession(sessionToken: String?) {
         val next = sessionToken?.takeIf { it.isNotBlank() }
         if (token == next) return
@@ -108,7 +107,6 @@ class AssistantViewModel(
     private fun startQuotaCountdown(seconds: Int?, generation: Int) {
         val initialSeconds = seconds ?: return
         quotaCountdownJob?.cancel()
-        // Set before launching so a rapid second send cannot slip past the cooldown.
         _uiState.update { it.copy(quotaRetrySeconds = initialSeconds) }
         quotaCountdownJob = viewModelScope.launch {
             var remainingSeconds = initialSeconds
@@ -193,7 +191,6 @@ class AssistantViewModel(
     }
 
     fun confirmDeleteConversation(token: String) {
-        // A confirmation belongs to the session and item that opened it.
         if (token.isBlank() || this.token != token) return
         val conversationId = _uiState.value.conversationToDelete?.conversation_id ?: return
         if (_uiState.value.isSending || _uiState.value.isSessionExpired || deletions[conversationId]?.isActive == true) return

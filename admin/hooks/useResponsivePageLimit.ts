@@ -40,7 +40,6 @@ export function useResponsivePageLimit({
 
     function calculateLimit() {
       const viewport = window.visualViewport;
-      // A faixa de erro e os resultados podem alterar a área da tabela sem redimensionar a janela.
       const viewportKey = [
         window.innerWidth,
         window.innerHeight,

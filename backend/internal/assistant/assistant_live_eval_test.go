@@ -110,8 +110,6 @@ func liveEvalHash(value []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// This opt-in test is separate from the offline harness. It never opens a DB,
-// reads .env, connects to a VM, retries a completion, or records credentials.
 func TestAssistantLiveEvaluation(t *testing.T) {
 	if os.Getenv("ASSISTANT_EVAL_ENABLE") != "1" {
 		t.Skip("live evaluation requires explicit opt-in")
@@ -234,8 +232,6 @@ func TestAssistantLiveEvaluation(t *testing.T) {
 		if !record.Passed {
 			t.Fail()
 		}
-		// An upstream failure is evidence, not permission to spend more calls
-		// retrying the same provider or advancing through a depleted account.
 		if generateErr != nil {
 			break
 		}
@@ -282,8 +278,6 @@ func liveEvalMismatch(entry liveEvalCase, intent financialIntent, now time.Time)
 			return "cancellation_not_understood"
 		}
 	case "balance":
-		// The executor prioritizes query whenever present. A correct-looking
-		// monthly_summary with a stale expense query would still answer expenses.
 		if _, present := intent.provided["query"]; present {
 			return "balance_has_query_override"
 		}

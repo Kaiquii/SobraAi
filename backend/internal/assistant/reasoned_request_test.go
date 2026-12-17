@@ -93,7 +93,6 @@ func TestAnalyticalPromptUsesCurrentFactsBeforeGoalQuestions(t *testing.T) {
 	if strings.Index(attached, `"total_cash_balance":700`) > strings.Index(attached, "Use os fatos fornecidos antes de perguntar") {
 		t.Fatal("snapshot must precede instructions to ask about missing inputs")
 	}
-	// This tests the request contract, not whether a real model understands it.
 	if request.GenerationConfig["enable_reasoning"] != false || len(request.Contents) == 0 {
 		t.Fatal("prompt correction changed generation or discarded the question")
 	}

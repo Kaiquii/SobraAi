@@ -36,8 +36,6 @@ type semanticsCompletionRequest struct {
 	Provider            map[string]any `json:"provider"`
 }
 
-// Only this test server may use real HTTP. Every OpenRouter response is local,
-// including catalog discovery; unexpected external destinations fail closed.
 type semanticsTransport struct {
 	base      http.RoundTripper
 	localHost string
@@ -115,9 +113,6 @@ func (transport *semanticsTransport) assertCalls(t *testing.T, want int) string 
 	}
 	var prompt strings.Builder
 	for _, request := range transport.requests {
-		// The shared synthetic catalog advertises max_tokens for every free
-		// model. Check the 2048-token ceiling through either wire spelling
-		// rather than depending on an internal provider constant or adapter.
 		if request.MaxTokens == nil && request.MaxCompletionTokens == nil {
 			t.Fatal("completion omitted the supported output token budget")
 		}
@@ -174,7 +169,6 @@ func semanticsFinancialSnapshot(t *testing.T, db *gorm.DB) map[string]string {
 	result := map[string]string{}
 	for _, table := range []string{"categories", "expenses", "expense_payment_splits", "incomes", "fgts_balances", "investments", "investment_categories"} {
 		var snapshot string
-		// Names are the fixed allowlist above; no request data enters this SQL.
 		query := "SELECT COALESCE(jsonb_agg(to_jsonb(entry) ORDER BY to_jsonb(entry)::text), '[]'::jsonb)::text FROM " + table + " AS entry"
 		if err := db.Raw(query).Scan(&snapshot).Error; err != nil {
 			t.Fatalf("snapshot %s: %v", table, err)

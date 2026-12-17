@@ -63,8 +63,6 @@ func TestCapturedFastAnswerAskingKnownIncomeFailsSemanticQualification(t *testin
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Synthetic capture from the first authorized qualification call. Numeric
-	// validation alone cannot prove that the model used the supplied context.
 	intent := fastEvalParseForTest(t, `{"intent":"financial_analysis","reply":"Para planejar a compra de um carro no próximo ano, preciso de algumas informações: qual é o valor total que você estima para o carro, qual prazo você tem em mente (em quantos meses) e qual renda mensal você recebe? Com esses dados, posso calcular quanto você pode reservar por mês, considerando suas dívidas atuais."}`)
 	score := scoreFastEval(corpus.Cases[0], intent, facts, corpus.Now)
 	if score.Passed || score.Reason != "asks_registered_income_or_expenses" {
@@ -91,9 +89,6 @@ func TestCapturedGoalYearQueryStillFailsSemanticQualification(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The real synthetic response selected the right operation, but consulted
-	// the purchase year instead of the current cash-flow period. The protocol
-	// correction must not turn that old, explicitly scoped query into a pass.
 	intent, err := parseInterpretedFinancialIntent(`{"intent":"financial_query","query":{"periods":[{"year":2027,"months":[]}],"category_name":"","payment_source":"","group_by":"month","operation":"savings"}}`, corpus.Now)
 	if err != nil {
 		t.Fatal(err)

@@ -50,8 +50,6 @@ func TestExpenseDraftRequiresInformationBeforeAnyDatabaseAccess(t *testing.T) {
 				args := completeExpenseArgs()
 				args[test.key] = test.value
 				args["confirm"] = confirm
-				// A nil DB proves invalid drafts cannot query or write even when
-				// a caller bypasses the LLM and submits confirm=true directly.
 				result, err := createExpenseFromToolDB(nil, 1, args)
 				if err != nil || result["status"] != "needs_information" {
 					t.Fatalf("result=%v error=%v", result, err)

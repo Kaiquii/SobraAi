@@ -37,7 +37,6 @@ import com.example.appfinanceiro.core.designsystem.components.FinancialValue
 import com.example.appfinanceiro.core.designsystem.theme.*
 import com.example.appfinanceiro.feature.home.components.MonthSelector
 
-/** Shared visual header; values and filter decisions are supplied by the screen. */
 @Composable
 fun ExpenseListControls(
     searchQuery: String,

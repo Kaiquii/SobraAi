@@ -2,7 +2,6 @@ package com.example.appfinanceiro.core.data
 
 import com.example.appfinanceiro.core.network.*
 
-/** Editable financial contracts, independent of an Activity, ViewModel or HTTP engine. */
 interface FinanceMutationDataSource {
     suspend fun getCategories(token: String): CategoriesResponse
     suspend fun getExpenseById(token: String, id: Int): Expense

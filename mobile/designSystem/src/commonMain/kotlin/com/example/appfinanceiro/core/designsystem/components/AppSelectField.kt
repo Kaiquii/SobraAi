@@ -39,7 +39,6 @@ import androidx.compose.ui.window.Dialog
 
 data class AppSelectOption<T>(val value: T, val label: String)
 
-/** Filter labels only; retain original identities, order and the caller's selection. */
 fun <T> filterSelectOptions(options: List<AppSelectOption<T>>, query: String): List<AppSelectOption<T>> {
     fun normalize(text: String): String = text.lowercase()
         .replace(Regex("[áàâãä]"), "a").replace(Regex("[éèêë]"), "e")
@@ -52,7 +51,6 @@ fun <T> filterSelectOptions(options: List<AppSelectOption<T>>, query: String): L
     }
 }
 
-/** One field and option list for both hosts. Selection remains owned by each consumer. */
 @Composable
 fun <T> AppSelectField(
     label: String,
@@ -108,7 +106,6 @@ fun <T> AppSelectField(
     }
 }
 
-/** Independent of the field's anchor so six short options need no cramped popup. */
 @Composable
 fun <T> AppSelectDialog(
     title: String,
@@ -121,12 +118,10 @@ fun <T> AppSelectDialog(
     val focus = LocalFocusManager.current
     var query by remember { mutableStateOf("") }
     val filteredOptions = remember(options, query) { filterSelectOptions(options, query) }
-    // Keep the viewport independent of the result count; typing must not resize/recenter the dialog.
     val listState = remember(query) { LazyListState() }
     val preferredHeight = (136 + options.size.coerceIn(1, 7) * 48).dp
     Dialog(onDismissRequest = onDismiss, properties = selectorDialogProperties()) {
         Box(Modifier.fillMaxSize()) {
-            // Full-size host prevents the platform window from chasing the panel's size.
             Box(Modifier.matchParentSize().clickable(
                 interactionSource = remember { MutableInteractionSource() }, indication = null,
                 onClick = { focus.clearFocus(); onDismiss() }

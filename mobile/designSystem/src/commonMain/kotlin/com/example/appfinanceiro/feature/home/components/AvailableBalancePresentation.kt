@@ -2,7 +2,6 @@ package com.example.appfinanceiro.feature.home.components
 
 import com.example.appfinanceiro.core.network.SummaryResponse
 
-/** Describes the server's available balance without recalculating any financial amount. */
 fun availableBalanceSubtitle(summary: SummaryResponse?): String {
     val balanceLabel = if ((summary?.total_geral_disponivel ?: 0.0) < 0.0)
         "Atenção: saldo negativo no mês" else "Saldo livre no mês"

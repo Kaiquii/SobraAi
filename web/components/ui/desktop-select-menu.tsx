@@ -55,7 +55,6 @@ export function DesktopSelectMenu<T extends string>({
       });
     }
     position();
-    // Non-modal top layer keeps the existing list above dialogs without a backdrop.
     menu.showPopover?.();
     (
       menu.querySelector<HTMLButtonElement>('[aria-selected="true"]') ??

@@ -32,7 +32,6 @@ data class AppNotificationVisuals(
     override val withDismissAction: Boolean = true
 }
 
-/** Shared transient feedback; persistent load failures stay in their screen. */
 @Composable
 fun AppNotification(data: SnackbarData, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme

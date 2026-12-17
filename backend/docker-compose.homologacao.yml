@@ -32,7 +32,6 @@ services:
 
   api:
     <<: *backend
-    # Go net/smtp only permits plaintext SMTP authentication on loopback.
     network_mode: service:mailpit
     environment:
       DB_DSN: *database-url

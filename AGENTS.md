@@ -42,6 +42,8 @@ Commit, push e publicação exigem autorização explícita para cada operação
 
 ## Comandos e validação
 
+Não adicionar comentários explicativos no código, testes, scripts e configurações. A política de [código sem comentários](docs/rules.md#código-sem-comentários) vale nos quatro projetos e na revisão do harness; preservar somente diretivas técnicas necessárias e arquivos de terceiros/gerados/históricos.
+
 Execute npm dentro de `web/` ou `admin/`, Go dentro de `backend/` e o Gradle Wrapper dentro de `mobile/`. Os projetos mantêm dependências, lockfiles, builds e deploys independentes. Somente o usuário inicia, reinicia ou encerra servidores da aplicação; não executar `npm run dev`, `next dev`, `npm start` ou equivalentes para subir o aplicativo. Reutilizar o servidor do usuário ou informar a dependência. Verificações finitas de código continuam permitidas. Não iniciar emuladores ou simuladores por iniciativa própria. A validação do mobile deve considerar Android e iOS.
 
 ## Interação de interface: somente navegador

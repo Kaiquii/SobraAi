@@ -32,7 +32,6 @@ data class BalancePreferencesState(
         get() = preferences != null && !loading && saving == null && !loadFailed
 }
 
-/** Retains server-confirmed choices; the server remains responsible for financial totals. */
 class BalancePreferencesViewModel(private val source: BalancePreferencesDataSource) : PresentationModel() {
     private val mutable = MutableStateFlow(BalancePreferencesState())
     val state = mutable.asStateFlow()
@@ -51,7 +50,6 @@ class BalancePreferencesViewModel(private val source: BalancePreferencesDataSour
             mutable.value = BalancePreferencesState()
         }
         if (sessionToken == null || mutation?.isActive == true || mutable.value.saving != null) return
-        // Reentering a failed screen is not an explicit request to retry its GET.
         if (mutable.value.loadFailed && !force) return
         val generation = sessionGeneration
         read = launchLatest("balance-preferences", listOf(sessionToken, generation), reuseRecent = !force) {

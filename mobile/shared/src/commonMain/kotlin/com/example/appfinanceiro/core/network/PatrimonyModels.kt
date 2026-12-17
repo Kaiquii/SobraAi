@@ -11,7 +11,6 @@ import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonUnquotedLiteral
 import kotlinx.serialization.json.jsonPrimitive
 
-/** Exact cents, independent of the monthly finance DTOs and their Double amounts. */
 @Serializable(with = PatrimonyAmountSerializer::class)
 data class PatrimonyAmount(val cents: Long) {
     init { require(cents >= 0) }
@@ -43,7 +42,6 @@ object PatrimonyAmountSerializer : KSerializer<PatrimonyAmount> {
     override val descriptor = String.serializer().descriptor
     override fun serialize(encoder: Encoder, value: PatrimonyAmount) {
         val json = encoder as? JsonEncoder ?: throw SerializationException("Saldo exige JSON.")
-        // The literal is generated only from validated Long cents, with no user-supplied JSON.
         json.encodeJsonElement(JsonUnquotedLiteral(value.decimal()))
     }
     override fun deserialize(decoder: Decoder): PatrimonyAmount {

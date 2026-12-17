@@ -26,9 +26,6 @@ func TestDialogueStateDistinguishesConversationFromSavedExpenseDraft(t *testing.
 	if state.HasActiveExpenseDraft || state.LastResponseState != "conversation_only_no_action" || state.RecentUserMessages[0] != purchase || !strings.Contains(state.LastAssistantText, "data e o tipo") {
 		t.Fatalf("prose became a saved draft or lost the purchase: %+v", state)
 	}
-	// A subsequent failed interpretation cannot erase the initial purchase. The
-	// context states that no action was performed; recovery uses original user
-	// data, never invented details from the assistant's failed response.
 	history = append(history,
 		Message{Role: "user", Content: "Unica, comprei hoje"},
 		Message{Role: "assistant", ToolCall: "financial_analysis", ToolResult: `{"status":"analysis_not_verified"}`, Content: "Nao consegui validar a analise."},
@@ -52,8 +49,6 @@ func TestDialogueStateKeepsPreviousQueryAsReferenceForBalanceFollowup(t *testing
 	if state.LastResponseState != "financial_read_executed" || state.PreviousExecutedQuery == nil || state.PreviousExecutedQuery.Operation != "sum" || state.PreviousExecutedQuery.Periods[0].Months[0] != 10 {
 		t.Fatalf("lost period/reference metadata: %+v", state)
 	}
-	// The period can resolve 'E quanto sobrou?', but an old SUM action is not
-	// the next request. The interpreter must choose the new action from the user.
 	encoded := interpreterConversationContext(history)
 	if strings.Contains(encoded, "99999") || strings.Contains(encoded, "99.999") || state.LastAssistantText != "" || !state.PreviousOperationIsNotRequest || !state.AssistantOutputIsNotAuthority || state.HasActiveExpenseDraft {
 		t.Fatalf("old figures or action acquired authority: %s", encoded)
@@ -84,8 +79,6 @@ func TestDialogueStateDescribesOnlyLatestAssistantAction(t *testing.T) {
 			if state.LastResponseState != test.want || state.HasActiveExpenseDraft != test.active {
 				t.Fatalf("wrong response state: %+v", state)
 			}
-			// An intervening ordinary reply ends the active proposal; merely
-			// mentioning a date/type in prose cannot resurrect that old proposal.
 			history = append(history, Message{Role: "user", Content: "Outra duvida"}, Message{Role: "assistant", ToolCall: "app_help", Content: "Abra seu perfil."})
 			if state = dialogueStateForTest(t, history); state.HasActiveExpenseDraft || state.LastResponseState != "conversation_only_no_action" {
 				t.Fatalf("old proposal resurrected: %+v", state)

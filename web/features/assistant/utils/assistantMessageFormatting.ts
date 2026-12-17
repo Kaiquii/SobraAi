@@ -17,8 +17,6 @@ function previousCharacter(text: string, index: number) {
     : text[index - 1];
 }
 
-// Every character is visited once. Delimiters pair only within this line;
-// unsupported/escaped markers are copied, not stripped from the message.
 function boldRuns(line: string): MessageRun[] {
   const ranges: { opening: number; closing: number }[] = [];
   let opening = -1,
@@ -89,7 +87,6 @@ function isSimpleListItem(line: string) {
   let body = line.slice(end).trimStart();
   if (body.startsWith("**")) body = body.slice(2);
   if (!body.trim()) return false;
-  // A minus before an amount is part of that amount. Keep all list markers too.
   if (
     line[start] === "-" &&
     ((body[0] >= "0" && body[0] <= "9") || body.slice(0, 2).toUpperCase() === "R$")

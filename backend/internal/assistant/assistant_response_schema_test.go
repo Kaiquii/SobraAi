@@ -78,9 +78,6 @@ func responseSchemaTestActionSchema(t *testing.T, schema map[string]any, intent 
 	return nil
 }
 
-// This test-only validator covers the schema vocabulary used by the provider.
-// It verifies fixtures independently of the Go interpreter's permissive legacy
-// parsing; it does not add a production dependency or another model call.
 func responseSchemaTestValidate(schema map[string]any, value any) error {
 	if alternatives, ok := schema["anyOf"].([]any); ok {
 		for _, raw := range alternatives {
@@ -222,7 +219,6 @@ func TestAssistantSchemaSeparatesCurrentCapacityFromExplicitFinancialPeriods(t *
 	if responseSchemaTestValidate(schema, map[string]any{"action": map[string]any{"intent": "financial_query", "query": query}}) == nil {
 		t.Fatal("native schema still asks the model to select current capacity dates")
 	}
-	// Legacy JSON remains executable; only the model-facing native enum changes.
 	if _, err := parseFinancialReadQuery(map[string]any{"periods": []any{map[string]any{"year": 2037, "months": []int{1}}}, "category_name": "", "payment_source": "", "group_by": "month", "operation": "savings"}); err != nil {
 		t.Fatal("legacy savings protocol lost compatibility")
 	}

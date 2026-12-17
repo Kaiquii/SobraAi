@@ -71,7 +71,6 @@ class PremiumBillingApi(private val transport: ApiTransport) {
             authorization = "Bearer $token", body = FinanceJson.encodeToString(reference))
     }
 
-    // The purchase runs in the provider's hosted web checkout, even when it starts in Android.
     @Serializable
     private data class HostedCheckoutRequest(
         val plan: String,

@@ -15,8 +15,6 @@ import (
 
 const expenseDraftVersion = 2
 
-// Only explicit fields from the new interpretation replace a pending draft.
-// Confirmation is accepted by the HTTP conversation flow, never by the model.
 func expenseArgsFromIntent(intent financialIntent, drafts ...map[string]any) map[string]any {
 	args := map[string]any{}
 	newExpense, _ := intent.provided["new_expense"].(bool)
@@ -34,8 +32,6 @@ func expenseArgsFromIntent(intent financialIntent, drafts ...map[string]any) map
 				if hasFieldMask && !explicitDraftField(intent.provided, key) {
 					continue
 				}
-				// Models sometimes serialize a full schema with empty defaults even
-				// when asked to return a patch. Absence cannot erase a known field.
 				if emptyDraftPatchValue(explicit) && !explicitDraftField(intent.provided, key) {
 					continue
 				}
@@ -143,7 +139,6 @@ func createExpenseFromToolDB(db *gorm.DB, userID uint, args map[string]any) (map
 		series = fmt.Sprintf("assistant-%d-%d", userID, time.Now().UnixNano())
 	}
 	for i, value := range amounts {
-		// Start from the first of each target month to avoid AddDate overflow.
 		start := time.Date(year, time.Month(month)+time.Month(i), 1, 12, 0, 0, 0, time.Local)
 		lastDay := start.AddDate(0, 1, -1).Day()
 		targetDay := day

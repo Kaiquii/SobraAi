@@ -32,8 +32,6 @@ try {
     if ($Quick -and $Integration) { throw "Use -Quick ou -Integration, nao ambos." }
     New-Item -ItemType Directory -Force -Path $goCacheDirectory | Out-Null
     $env:GOCACHE = $goCacheDirectory
-    # Harness never inherits the user's production inference credential.
-    # Provider calls in tests must be intercepted by the local test transport.
     $env:OPENROUTER_API_KEY = "harness-no-real-inference"
 
     if ($Quick) {
@@ -79,7 +77,7 @@ try {
 
     Get-Content $coverageSummary | Select-Object -Last 1
     if ($Integration) {
-        Invoke-GoCommand -Arguments @("test", "-tags=integration", "./cmd/api", "-count=1", "-timeout=5m", "-coverpkg=./internal/...,./cmd/api", "-coverprofile=$artifactDirectory/integration.out")
+        Invoke-GoCommand -Arguments @("test", "-tags=integration", "./cmd/api", "./internal/premium", "-count=1", "-timeout=5m", "-coverpkg=./internal/...,./cmd/api", "-coverprofile=$artifactDirectory/integration.out")
     }
     Write-Host "[test] Harness completo concluido. Artefatos em $artifactDirectory"
 }

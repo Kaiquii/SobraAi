@@ -6,8 +6,6 @@ import (
 	"time"
 )
 
-// Prepare and validate a draft without touching the database. The canonical
-// create/confirmation path resolves ownership and writes only after this step.
 func prepareExpenseDraft(args map[string]any) (map[string]any, []float64) {
 	result := map[string]any{"draft_version": expenseDraftVersion}
 	for key, value := range args {
@@ -38,7 +36,6 @@ func prepareExpenseDraft(args map[string]any) (map[string]any, []float64) {
 	}
 	amounts, amountErr := installmentAmounts(amount, kind, installments)
 	if amountErr != nil {
-		// Invalid/non-finite values must never reach JSON or the database.
 		if math.IsNaN(amount) || math.IsInf(amount, 0) {
 			amount = 0
 		}
@@ -77,8 +74,6 @@ func prepareExpenseDraft(args map[string]any) (map[string]any, []float64) {
 	return result, amounts
 }
 
-// Allocate integer cents, distributing the remainder to the first installments.
-// Sum(amounts) must equal the informed total, including non-divisible totals.
 func installmentAmounts(total float64, kind string, count int) ([]float64, error) {
 	if math.IsNaN(total) || math.IsInf(total, 0) || total <= 0 || total > 1e10 {
 		return nil, errors.New("valor deve ser positivo e finito")
@@ -93,7 +88,6 @@ func installmentAmounts(total float64, kind string, count int) ([]float64, error
 	} else if kind != "Parcelada" {
 		count = 1
 	} else if count < 2 || count > 120 {
-		// The caller asks for installments separately.
 		return nil, nil
 	}
 	if kind == "Parcelada" && cents < int64(count) {

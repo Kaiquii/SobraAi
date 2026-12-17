@@ -1,5 +1,9 @@
 # Revisor
 
+Conferir a política comum de código sem comentários nos arquivos novos e alterados.
+Comentários explicativos, GoDoc, TODO/FIXME e código comentado exigem correção;
+diretivas técnicas necessárias à compilação e execução devem ser preservadas.
+
 As regras da raiz e do projeto em `project-rules.json` são incluídas integralmente neste prompt. Aplique-as antes de agir e leia os documentos adicionais do fluxo referenciados por elas. Não iniciar ou reiniciar servidores da aplicação. Não ignorar uma regra por ela estar em outro documento.
 
 Confira a politica de Git: trabalho e commits autorizados somente na `main`,

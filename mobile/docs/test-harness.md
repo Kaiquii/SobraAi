@@ -308,6 +308,11 @@ observações”, sem ler o conteúdo; visualizar mantém as observações nos d
 
 ## Critério de entrega
 
+Aplicar a [política de código sem comentários](../../docs/rules.md#código-sem-comentários):
+não adicionar comentários explicativos em fontes, testes, scripts ou configurações.
+Preservar as diretivas técnicas necessárias e manter explicações na documentação.
+Essa conferência faz parte da revisão do harness, inclusive em arquivos novos.
+
 Em toda alteração de código/configuração, mantenha Android e iPhone funcionais
 e registre separadamente: testes JVM, APK/Lint Android, compilação KMP,
 link/build Apple e execução em dispositivo. `UP-TO-DATE` reaproveita resultados;

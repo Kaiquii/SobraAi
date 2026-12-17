@@ -40,7 +40,6 @@ import com.example.appfinanceiro.core.designsystem.theme.PrimaryBlue
 
 private data class CategoryNameEditor(val category: InvestmentCategory? = null)
 
-/** The manager overlays the investment editor without replacing its unsaved draft. */
 @Composable
 fun InvestmentCategoriesDialog(
     state: InvestmentCategoriesUiState,
@@ -75,7 +74,6 @@ fun InvestmentCategoriesDialog(
     }
     LaunchedEffect(state.reviewNotice) {
         if (state.reviewNotice != null) {
-            // An uncertain write is reconciled by the ViewModel; never resubmit it here.
             nameEditor = null
             deletion = null
         }
@@ -137,8 +135,6 @@ fun InvestmentCategoriesDialog(
                             Text("Nova categoria", fontWeight = FontWeight.SemiBold)
                         }
 
-                        // Status stays above the category viewport. Only unusually long messages
-                        // scroll within this bounded region, keeping the close/create actions visible.
                         val hasMutationError = nameEditor == null && deletion == null && state.mutationError != null
                         if (state.loadError != null || state.supported == false || state.loading || hasMutationError) {
                             Column(Modifier.fillMaxWidth().heightIn(max = panelHeight / 3)
@@ -172,7 +168,6 @@ fun InvestmentCategoriesDialog(
                             }
                         }
 
-                        // Fixed context controls above; this is the only scrolling category area.
                         LazyColumn(
                             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                             contentPadding = PaddingValues(bottom = 4.dp),

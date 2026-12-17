@@ -1,6 +1,6 @@
 # Pendências para publicar o Premium
 
-Última revisão em 16/12/2026. O escopo do lançamento é backend, Admin, Web/PWA e Android. No iPhone, o lançamento inclui Safari e PWA.
+Última revisão em 17/12/2026. O escopo do lançamento é backend, Admin, Web/PWA e Android. No iPhone, o lançamento inclui Safari e PWA.
 
 ## Google Play em produção
 
@@ -16,7 +16,7 @@
 - [x] Verificações locais de 16/12 concluídas: harness Android/KMP, lint de release e R8 aprovados, com resultados inalterados reaproveitados. Script portátil de assinatura validado com JAR sintético.
 - [x] Gerar e assinar o AAB 1.5.4 com a chave ativa em 16/12; assinatura e SHA-1 verificados localmente. Arquivo e hash registrados abaixo.
 - [x] Google aceitou o pacote 154 enviado em 16/12; selecionado da biblioteca e anexado à produção. Nenhuma versão interna foi disponibilizada.
-- [ ] Criar e ativar a assinatura `premium` e os planos base autorrenováveis `monthly` e `yearly`, conferindo preços e países. O catálogo depende de um pacote aceito com Google Play Billing.
+- [x] Em 17/12, assinatura `premium` criada e planos base autorrenováveis ativados no Brasil: `monthly`, R$ 14,90/mês, e `yearly`, R$ 149,90/ano. O usuário confirmou que os planos passaram a aparecer na 1.5.4.
 - Validação interna dispensada expressamente pelo proprietário para esta publicação; ele autorizou produção sem comprovar compras em aparelho e realizará os testes depois. Não tratar a dispensa como teste aprovado.
 - [ ] Validar no mesmo AAB os planos, preços, aprovação, compra pendente e recusada, restauração, renovação, cancelamento e acesso na mesma conta no Android e na Web. Falta validar o fluxo completo em aparelho.
 - [ ] Confirmar a configuração efetiva da API e do Pub/Sub durante os testes. As evidências anteriores estão acima. Essa configuração não foi revalidada em 12/12.
@@ -26,6 +26,59 @@
 [Passo a passo de 12/12 e pendências detalhadas](#registro-da-execução-de-12122026--publicação-android).
 
 [Roteiro de Google Play Billing](../backend/docs/google-play-billing.md) · [Roteiro mobile](../mobile/docs/premium.md)
+
+## Atualização de 17/12/2026 — checkout abandonado entre canais
+
+Após a ativação do catálogo, a 1.5.4 exibiu os planos, mas iniciar a assinatura
+mensal retornou conflito. A consulta autorizada, em transação de leitura na
+produção, encontrou uma tentativa antiga do PWA ainda `pending` no Mercado Pago,
+sem faturas locais nem compra/reserva do Google Play. Nenhum dado foi alterado
+durante o diagnóstico. Ausência de fatura local, sozinha, não comprova ausência
+de cobrança no provedor.
+
+A correção local da API mantém o contrato da 1.5.4: recupera criações inconclusivas
+do Mercado Pago, verifica faturas e estado do provedor e só troca o canal depois
+do encerramento confirmado de um checkout sem cobranças. Consulta novamente as
+faturas após o cancelamento e conserva o bloqueio em caso de dúvida. Assinaturas
+autorizadas/pausadas e pagamentos pendentes não são encerrados automaticamente.
+Uma repetição do mesmo plano no Google Play reaproveita a reserva sem token,
+sem estender o prazo nem abrir duas reservas simultâneas. Trocar de plano com
+uma reserva da loja ainda aberta continua protegido até encerramento ou prazo.
+
+Validação local: `scripts/test.ps1 -Integration` passou em 17/12 com formatação,
+`go vet`, build, testes unitários e integrações em PostgreSQL descartável. Os
+novos testes cobrem abandono, concorrência, autorização antes do webhook,
+cobrança durante cancelamento e respostas perdidas/incompletas. Provedores foram
+simulados; nenhum pagamento real foi realizado. Nenhum código mobile ou schema
+foi alterado; a execução de compra em aparelho continua pendente.
+
+**Correção publicada com autorização específica em 17/12/2026 às 12h38 de Brasília
+(15h38 UTC).** Nova imagem `app-financeiro-api:checkout-fix-20261217`, ID
+`sha256:9846dc82cccac60626b1a3b1ad79e8c4051471cfd879cf97b9307b7cdfdae7f3`.
+Somente o binário da API foi substituído, em uma imagem baseada na anterior.
+O contêiner `app_financeiro_api_play_billing_prod_20261210` foi recriado com as
+mesmas variáveis, configuração do host, portas, rede e montagens/permissões.
+O PostgreSQL permaneceu no mesmo contêiner e com o mesmo horário de início.
+
+A rota de versão respondeu HTTP 200 e a rota protegida do Google Play respondeu
+401 sem autenticação. O SHA-256 do binário em execução coincide com o candidato
+testado: `561ba659d333dee3ba57c71757f538678573a88267b6aab311fdcec1e19bc80e`.
+Verificação final: API em execução, zero reinícios, banco preservado. Não houve
+migration, novo AAB, compra de diagnóstico, alteração manual de checkout, commit
+ou push. O teste de compra na 1.5.4 fica para o proprietário.
+
+Rollback preservado na imagem `app-financeiro-api:rollback-checkout-20261217` e
+no contêiner parado `app_financeiro_api_play_billing_prod_20261210-rollback-20261217`.
+O backup está com reinício automático desabilitado para não disputar a porta.
+Para rollback autorizado, parar a API nova, preservar/renomear seu contêiner,
+restaurar o nome original do backup, restaurar sua política `always` e iniciá-lo.
+Não há restauração de banco. Encerramentos de checkout já confirmados no provedor
+não são desfeitos por rollback do código. A primeira tentativa de troca foi
+revertida automaticamente por uma comparação sensível à ordem das montagens;
+a conferência foi corrigida para comparar caminhos e permissões, e a segunda
+troca passou em todas as verificações.
+
+[Comportamento e limites](../backend/docs/google-play-billing.md#retomada-de-compra-e-troca-de-canal).
 
 ## Atualização de 16/12/2026 — ativação confirmada
 

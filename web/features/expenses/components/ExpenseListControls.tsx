@@ -28,7 +28,6 @@ function ExpenseFiltersSheet({ filters, categories, availableCategoryIds, onClos
   onClose: () => void;
   onApply: (filters: Filters) => void;
 }) {
-  // Closing discards the draft; clearing only changes this draft until Apply.
   const [draft, setDraft] = useState(filters);
   const availableCategories = categories
     .filter((category) => availableCategoryIds.has(category.id))

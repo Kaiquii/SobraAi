@@ -12,7 +12,6 @@ interface AppleCodeDelivery {
     suspend fun registration(email: String): String
     suspend fun recovery(email: String): String
 }
-/** Enabled only after the backend owner supplies and implements an Apple attestation contract. */
 class PendingAppleCodeDelivery : AppleCodeDelivery {
     override val available = false
     override val unavailableReason = "O envio de códigos no iOS ainda não foi habilitado pelo servidor."

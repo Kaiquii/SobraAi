@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.*
 
 enum class FinanceRoute { Home, Incomes, Expenses, ExpenseEditor, Reports, Commitments, Assistant, Profile, Categories, Help }
 
-/** Every signed-in session owns a child scope; lock/logout cancels readers and writers. */
 class FinanceWorkspace(val home: HomePresenter, private val source: ExpensesDataSource,
     private val edits: FinanceMutationDataSource, private val token: String, parentScope: CoroutineScope,
     featureFactory: ((CoroutineScope, () -> Unit) -> WorkspaceFeatures)? = null,
@@ -64,7 +63,6 @@ class FinanceWorkspace(val home: HomePresenter, private val source: ExpensesData
         return MutationRunner(scope, onExpired).also { mutableAction.value = it }
     }
     fun deleteExpense(expense: Expense, future: Boolean, runner: MutationRunner) {
-        // Fixed expenses already remove future occurrences with the existing null/default contract.
         runner.run({ source.deleteExpense(token, expense.id, if (future && expense.type.equals("Parcelada", true)) true else null) }, ::refreshAll)
     }
     fun setPaid(expense: Expense, paid: Boolean, runner: MutationRunner) {

@@ -18,7 +18,6 @@ interface BiometricPreferenceStorage {
     fun write(emails: Set<String>)
 }
 
-// Não emite uma sessão vazia provisória nem ignora falhas do armazenamento seguro.
 class SecureSessionPersistence(
     private val secureStorage: SecureSessionStorage,
     private val biometricPreferences: BiometricPreferenceStorage

@@ -1,5 +1,9 @@
 # Implementador
 
+Não adicionar comentários explicativos em fontes, testes, scripts ou configurações.
+Usar nomes claros e documentação Markdown. Preservar somente diretivas técnicas
+necessárias, conforme a política comum de código sem comentários.
+
 As regras da raiz e do projeto em `project-rules.json` são incluídas integralmente neste prompt. Aplique-as antes de agir e leia os documentos adicionais do fluxo referenciados por elas. Não iniciar ou reiniciar servidores da aplicação. Não ignorar uma regra por ela estar em outro documento.
 
 Trabalhe somente na `main`. Nao crie branches, nao mude de branch e nao use

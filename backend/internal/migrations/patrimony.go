@@ -2,7 +2,6 @@ package migrations
 
 import "gorm.io/gorm"
 
-// Frozen additive migration: no changes to monthly income/expense tables.
 const patrimonySQL = `
 CREATE TABLE fgts_balances (
  user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

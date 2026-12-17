@@ -22,8 +22,6 @@ type financialGuidanceCategory struct {
 	amount int64
 }
 
-// Guidance is rendered from an authenticated read snapshot. It never treats a
-// registered balance or historical average as a safe spending authorization.
 func renderFinancialGuidance(query financialReadQuery, userID uint, expenseRows []expenses.Expense, incomeRows []incomes.Income, names map[uint]string, now time.Time) (string, map[string]any, error) {
 	if userID == 0 || now.IsZero() || query.Limit < 0 || query.Limit > 24 || (query.Operation != "review" && query.Operation != "budget" && query.Operation != "savings") ||
 		(query.Operation == "review" && query.GroupBy != "category") || (query.Operation == "budget" && query.GroupBy != "month") {
@@ -295,9 +293,6 @@ func renderCategoryBudget(query financialReadQuery, months map[int]*financialGui
 		average := (historicalTotal + int64(history)/2) / int64(history)
 		result["historical_average_amount"], result["historical_max_amount"] = float64(average)/100, float64(highest)/100
 		result["historical_cash_income"], result["historical_other_cash_expense"] = float64(cashIncome)/100, float64(otherCash)/100
-		// Give the requested planning target, with a reproducible basis. This is
-		// a suggested historical reference, never an affordability calculation or
-		// a persisted limit. Missing months are deliberately not assumed to be zero.
 		result["suggested_monthly_target"] = float64(average) / 100
 		result["target_basis"] = "completed_registered_month_average"
 		result["target_is_affordability_limit"], result["target_saved"] = false, false

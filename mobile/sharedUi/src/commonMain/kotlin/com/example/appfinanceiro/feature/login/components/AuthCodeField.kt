@@ -22,7 +22,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** One editable value (including paste/backspace), represented by six visual cells. */
 @Composable
 fun AuthCodeField(
     label: String,

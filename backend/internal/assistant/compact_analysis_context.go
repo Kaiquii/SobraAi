@@ -9,9 +9,6 @@ import (
 const compactAnalysisCategoryLimit = 8
 const compactAnalysisContextLimit = 16000
 
-// Preserve numeric paths and their indices while projecting the same snapshot
-// for generation and validation. Exact, exhaustive reads remain available via
-// financial_query; a shortened category list never claims complete coverage.
 func compactAnalysisFactsForPrompt(facts map[string]any) (map[string]any, error) {
 	encoded, err := json.Marshal(facts)
 	if err != nil || facts == nil || len(encoded) > 48000 {
@@ -21,8 +18,6 @@ func compactAnalysisFactsForPrompt(facts map[string]any) (map[string]any, error)
 	if json.Unmarshal(encoded, &source) != nil {
 		return nil, fmt.Errorf("assistant snapshot unavailable")
 	}
-	// Internal unit callers also use flat snapshots. Keep that contract without
-	// mutating their input or silently deleting supported monetary facts.
 	if _, present := source["periods"]; !present {
 		if len(encoded) > compactAnalysisContextLimit {
 			return nil, fmt.Errorf("assistant compact snapshot too large")
@@ -101,9 +96,6 @@ func compactAnalysisFactsForPrompt(facts map[string]any) (map[string]any, error)
 		if len(data) <= compactAnalysisContextLimit {
 			break
 		}
-		// Long category labels must not make an otherwise bounded cash snapshot
-		// unusable. Keep a prefix, its original indices and explicit incomplete
-		// coverage; never discard monthly totals or silently claim all categories.
 		var selected map[string]any
 		largest := 0
 		for _, raw := range projected {

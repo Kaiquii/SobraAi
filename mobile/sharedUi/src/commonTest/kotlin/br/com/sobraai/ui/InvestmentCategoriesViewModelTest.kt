@@ -140,7 +140,6 @@ class InvestmentCategoriesViewModelTest {
             assertEquals(false, model.state.value.supported)
             assertEquals(1, source.reads)
             source.readFailure = null
-            // Normal navigation, with neither an explicit retry nor a 60-second wait.
             model.load("synthetic"); runCurrent()
             assertEquals(true, model.state.value.supported)
             assertEquals(listOf(17, 301), model.state.value.categories.map { it.id })

@@ -36,7 +36,6 @@ class AssistantPresenter(private val source: AssistantDataSource, private val na
     fun open(id: Int?) {
         if (mutable.value.sending) return
         stopVoice(); loadJob?.cancel(); val version = ++revision
-        // A previous conversation is never presented under the new conversation ID.
         mutable.update { it.copy(conversation = id, messages = emptyList(), input = "", loading = id != null, error = null) }
         if (id == null) return
         loadJob = scope.launch {

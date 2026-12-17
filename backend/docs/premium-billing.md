@@ -4,6 +4,13 @@ O [Google Play Billing no Android](google-play-billing.md) usa o mesmo acesso Pr
 
 O catálogo do backend oferece o Premium mensal por R$ 14,90 a cada mês e o anual por R$ 149,90 a cada 12 meses. Cada tentativa registra o plano, o preço, a conta autenticada, o canal e uma origem interna reconhecida. Durante 30 minutos, um novo clique em **Assinar** para a mesma oferta reutiliza o checkout existente. Ao escolher outro plano ou depois desse prazo, a API só substitui a tentativa se confirmar que o checkout anterior não tem fatura e se seu encerramento for confirmado pelo Mercado Pago. Nenhuma tentativa é encerrada ao consultar a tela ou sair do navegador. Uma assinatura autorizada, uma fatura em andamento ou acesso Premium vigente bloqueiam uma nova compra.
 
+A mesma verificação de encerramento é aplicada ao trocar um checkout pendente
+da Web/PWA por uma compra no Google Play. A API consulta as faturas novamente
+depois do cancelamento confirmado para não liberar outra compra quando já há
+uma cobrança em andamento. Se houver falha ou dúvida, mantém o bloqueio até
+reconciliar o estado. Não apaga históricos nem cancela automaticamente uma
+assinatura autorizada. [Retomada no Google Play](google-play-billing.md#retomada-de-compra-e-troca-de-canal)
+
 ## Configuração
 
 1. Aplique as migrations pendentes pelo [procedimento do backend](../README.md#como-atualizar-a-api-com-migration-na-vm). A versão 12 acrescenta as tentativas e as faturas. A versão 13 registra o e-mail usado para conciliar a tentativa até que ela seja vinculada ao provedor ou abandonada. Faça backup antes da migração e coordene a reversão com um binário que reconheça a versão 13 ou com a restauração pré-migração, considerando novas gravações e cobranças.

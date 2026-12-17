@@ -277,10 +277,10 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 	}
 	payments["20"]["status"], payments["20"]["date_last_updated"] = "refunded", fx.Add(time.Second)
 	notify("payment", "20")
-	assertM("canceled", false) // The future renewal cannot fill the refunded earlier interval.
+	assertM("canceled", false)
 	payments["20"]["status"], payments["20"]["date_last_updated"] = "approved", fx
 	notify("subscription_authorized_payment", "10")
-	assertM("canceled", false) // An older approval cannot overwrite the refund.
+	assertM("canceled", false)
 	t.Setenv("PREMIUM_CHECKOUT_ENABLED", "true")
 
 	providerSubscriptions["2"]["status"], providerSubscriptions["2"]["version"] = "authorized", 2
@@ -364,8 +364,6 @@ func TestIntegrationPremiumCheckout(t *testing.T) {
 		t.Fatalf("same checkout should be recovered from the original payer and later search page: %v", recovered)
 	}
 
-	// Simulate the persisted projection from before a gap. Both invoices are
-	// already recorded and there is no new webhook at the second start.
 	providerSubscriptions["5"]["status"], providerSubscriptions["5"]["version"] = "authorized", 2
 	nextStart := time.Date(fx.Year(), fx.Month(), 1, 0, 0, 0, 0, time.UTC)
 	firstEnd := nextStart.AddDate(0, 0, -7)

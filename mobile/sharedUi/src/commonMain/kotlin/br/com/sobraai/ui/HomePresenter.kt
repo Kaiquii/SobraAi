@@ -43,7 +43,6 @@ data class HomeState(
 
 private fun normalizeSource(value: String) = sourceKey(value)
 
-/** One atomic snapshot per period. Cancellation and generation both prevent stale responses. */
 class HomePresenter(
     private val repository: HomeDataSource,
     private val token: String,
@@ -77,7 +76,6 @@ class HomePresenter(
                     val summary = async { repository.getSummary(token, period.month, period.year) }
                     val incomes = async { repository.getIncomes(token, period.month, period.year) }
                     val categories = async { repository.getCategories(token) }
-                    // Load all statuses once; filters operate on this same effective-period snapshot.
                     val expenses = async { repository.getEffectiveExpenses(token, period.month, period.year, null) }
                     val incomeList = incomes.await().incomes.filter { it.month == period.month && it.year == period.year }
                     val summaryData = summary.await()

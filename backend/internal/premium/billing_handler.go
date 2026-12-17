@@ -253,7 +253,6 @@ func mercadoPagoWebhook(c *gin.Context) {
 		}
 	}
 	if err != nil {
-		// Mercado Pago retries non-successful notifications.
 		c.Status(http.StatusServiceUnavailable)
 		return
 	}

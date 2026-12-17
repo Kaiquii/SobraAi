@@ -40,8 +40,6 @@ func setupRouterTest(t *testing.T, handler http.HandlerFunc) {
 
 func setupRouterPolicyTest(t *testing.T, handler, endpoints http.HandlerFunc) {
 	t.Helper()
-	// Existing endpoint-policy scenarios exercise the optional strict mode.
-	// Default original-policy routing has dedicated coverage.
 	t.Setenv("OPENROUTER_REQUIRE_ZDR", "true")
 	t.Setenv("OPENROUTER_API_KEY", "test-openrouter-secret")
 	assistantModelCatalog.Lock()
@@ -616,9 +614,6 @@ func TestOpenRouterConcurrentGlobalCooldownStopsFallbackBeforeQuotaReservation(t
 			writeRouterReply(w, "Unexpected fallback")
 		}
 	})
-	// Cleanup cancels and joins both workers before setupRouterTest restores the
-	// transport. Released handlers and the client's 18-second timeout also bound
-	// shutdown if a barrier assertion fails while a request is still in flight.
 	releaseA := func() { releaseGlobalOnce.Do(func() { close(releaseGlobal) }) }
 	releaseB := func() { releaseModelOnce.Do(func() { close(releaseModelFailure) }) }
 	sharedContext, cancel := context.WithCancel(context.Background())

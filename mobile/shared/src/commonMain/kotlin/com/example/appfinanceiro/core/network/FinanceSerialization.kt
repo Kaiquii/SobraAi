@@ -15,7 +15,6 @@ val FinanceJson = Json {
     encodeDefaults = true
 }
 
-// Somente os campos de apresentação toleram os nulos do JSON legado.
 object LegacyTextSerializer : KSerializer<String> {
     override val descriptor: SerialDescriptor = String.serializer().descriptor
     override fun deserialize(decoder: Decoder): String {

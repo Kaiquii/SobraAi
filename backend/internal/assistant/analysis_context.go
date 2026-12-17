@@ -30,8 +30,6 @@ func assistantNow() time.Time {
 	return time.Now().In(location)
 }
 
-// Resolve a bounded year window without another model call. The newest explicit
-// reference wins; an unrelated older conversation must not pin the current year.
 func analysisYears(message string, history []Message, now time.Time) []int {
 	years := []int{}
 	appendYear := func(year int) {
@@ -49,8 +47,6 @@ func analysisYears(message string, history []Message, now time.Time) []int {
 	if len(years) > 0 {
 		return years
 	}
-	// Resolve calendar references together, in their stated order. They override
-	// an older conversation year without classifying the financial request.
 	relative := strings.ToLower(strings.Join(strings.Fields(message), " "))
 	relative = strings.NewReplacer("ó", "o", "ú", "u").Replace(relative)
 	for _, reference := range analysisRelativeYearPattern.FindAllString(relative, -1) {
@@ -95,11 +91,9 @@ func containsYear(years []int, year int) bool {
 	return false
 }
 
-// Reads are tenant-scoped and use one consistent database snapshot. No financial
-// writes, private notes, email, tokens or conversation contents enter these facts.
 func loadAnalysisFacts(ctx context.Context, db *gorm.DB, userID uint, years []int, now time.Time) (map[string]any, error) {
 	if db == nil {
-		return nil, nil // Pure interpreter unit tests do not have a database.
+		return nil, nil
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -133,8 +127,6 @@ func loadAnalysisFacts(ctx context.Context, db *gorm.DB, userID uint, years []in
 			periods = append(periods, aggregateAnalysisYear(year, incomeRows, expenseRows, names, now))
 		}
 		facts["periods"] = periods
-		// A purchase is different from a single installment. Group only explicit
-		// series IDs; never guess that unrelated legacy entries are one purchase.
 		var purchases []struct {
 			Description            string  `json:"description"`
 			TotalAmount            float64 `json:"total_amount"`
@@ -313,7 +305,6 @@ func analysisContextForClient(client textGenerator, userID uint, message string,
 
 func analysisReply(intent financialIntent) (bool, string, string, any) {
 	reject := func(reason string) (bool, string, string, any) {
-		// Reasons are fixed locally. Never log generated text, values or paths.
 		log.Printf("Assistant analysis_not_verified reason=%s", reason)
 		return true, "Nao consegui validar a recomendacao para esse pedido. Posso consultar os registros ou preparar uma referencia de orcamento para uma categoria, sem alterar seus dados.", "financial_analysis", map[string]any{"status": "analysis_not_verified"}
 	}

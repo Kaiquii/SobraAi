@@ -7,8 +7,6 @@ import (
 )
 
 func TestInterpreterPromptStaysWithinExistingStaticBudget(t *testing.T) {
-	// Bound fixed instructions/schema without compressing away task semantics.
-	// Dynamic conversation state is bounded separately and measured in live eval.
 	now := time.Date(2026, 10, 29, 12, 0, 0, 0, time.FixedZone("Brasilia", -3*60*60))
 	prompt := financialInterpreterPrompt(now, "nenhuma", nil, nil)
 	schema, err := json.Marshal(assistantResponseFormat([]string{}))

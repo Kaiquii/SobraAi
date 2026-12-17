@@ -14,6 +14,35 @@ O `GOOGLE_PLAY_BILLING_TEST_ONLY=true` faz a API aceitar somente compras de cont
 
 A API cria uma referência vinculada à conta antes de abrir a loja. Depois, confere o token no Google Play, verifica referência, produto, plano e ambiente, e confirma a compra ao provedor. As notificações atualizam o acesso pelo estado mais recente da API do Google. Cancelar a renovação mantém o acesso até o prazo vigente. O mesmo controle de compra protege os fluxos Google Play e Mercado Pago contra compras simultâneas.
 
+## Retomada de compra e troca de canal
+
+Ao iniciar uma compra no Google Play, a API recupera uma criação inconclusiva do
+Mercado Pago e verifica qualquer checkout pendente da Web/PWA. Um checkout sem
+faturas só é substituído depois que o provedor confirma seu encerramento e uma
+segunda consulta confirma a ausência de cobranças. Assinaturas autorizadas,
+pausadas e cobranças em andamento continuam bloqueando uma nova compra. Uma
+consulta incompleta, erro ou resposta perdida não comprova cancelamento; a
+tentativa fica protegida para nova consulta. Consultar o catálogo não cancela nada.
+
+Repetir a solicitação do mesmo plano no Google Play reaproveita a referência de
+uma reserva `creating` sem token, mantendo o prazo original de 30 minutos. Isso
+evita bloquear uma repetição após perda de resposta ou criar duas reservas com
+cliques simultâneos. Uma compra com token/pagamento pendente não é substituída.
+Mudar de plano enquanto uma reserva anterior ainda pode estar aberta continua
+bloqueado até seu encerramento pelo cliente ou o prazo da reserva; a API não
+presume que o usuário fechou a tela do Google Play.
+
+Essa correção mantém o contrato HTTP utilizado pelo Android 1.5.4 e não exige
+migration ou novo AAB. Foi publicada na API de produção em 17/12/2026 às 12h38
+de Brasília, com configuração e banco preservados. O teste em aparelho da compra
+e confirmação continua necessário. [Registro e rollback](../../docs/pendencias-premium-publicacao.md#atualização-de-17122026--checkout-abandonado-entre-canais)
+
+As regressões usam PostgreSQL descartável local e respostas simuladas dos
+provedores: `./scripts/test.ps1 -Integration` no Windows ou
+`sh ./scripts/test.sh --integration` no Linux/macOS. Incluem cancelamento com
+resposta perdida, autorização anterior ao webhook, fatura surgindo durante o
+encerramento, falhas de consulta e solicitações concorrentes.
+
 ## Faixa interna
 
 1. Gere o AAB `release` apontando para a API que a versão usará em produção, com um `versionCode` disponível na Play Console. Assine com a chave de upload ativa e envie à faixa interna após a autorização. Quando o Google liberar o catálogo, cadastre e confira os planos mensal e anual. Instale pelo link da faixa com uma conta de teste de licença.

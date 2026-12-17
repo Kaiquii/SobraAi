@@ -20,8 +20,6 @@ fun createFinanceGson(): Gson = GsonBuilder()
     .registerTypeAdapterFactory(ExpenseAdapterFactory())
     .create()
 
-// Gson can bypass Kotlin constructors, leaving non-null fields null for legacy JSON.
-// Normalize only presentation fields; amounts, identifiers and payment state stay intact.
 private class ExpenseAdapterFactory : TypeAdapterFactory {
     override fun <T> create(gson: Gson, type: TypeToken<T>): TypeAdapter<T>? {
         if (type.rawType != Expense::class.java) return null

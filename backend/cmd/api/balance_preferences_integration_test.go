@@ -54,8 +54,6 @@ func TestIntegrationBalancePreferences(t *testing.T) {
 		}
 	}
 	seedIntegrationCourtesy(t, db, owner.ID)
-	// Replay the actual additive upgrade on a disposable schema 9 containing
-	// existing users. Production migration history is never changed by this test.
 	if err := db.Exec("DROP TABLE user_balance_preferences; DELETE FROM schema_migrations WHERE version = 10").Error; err != nil {
 		t.Fatal(err)
 	}
@@ -281,8 +279,6 @@ func TestIntegrationBalancePreferences(t *testing.T) {
 		t.Fatalf("display preference altered integral export: status=%d err=%v", exportStatus, err)
 	}
 
-	// Concurrent partial updates must preserve both independent choices, even
-	// when they race to insert the first preference record for a user.
 	for range 5 {
 		if err := db.Exec("DELETE FROM user_balance_preferences WHERE user_id = ?", owner.ID).Error; err != nil {
 			t.Fatal(err)
@@ -310,7 +306,6 @@ func TestIntegrationBalancePreferences(t *testing.T) {
 		assertPreferences(request("GET", preferencesPath, ownerToken, "", 200), true, true)
 	}
 
-	// The choice applies to every month, without transferring card balances.
 	addIncome("VA", 725, 1, 2035)
 	addExpense("VA", 600, 1, 2035)
 	onlyVA := summary(1, 2035)
@@ -340,8 +335,6 @@ func TestIntegrationBalancePreferences(t *testing.T) {
 	request("DELETE", mixedPath, ownerToken, "", 200)
 	assertMoney(summary(12, 2034), "total_geral_disponivel", 1000)
 
-	// Negative card balances stay signed; clamping them would subtract money
-	// spent on the benefit from the cash balance a second time.
 	addIncome("Salário", 500, 2, 2035)
 	addIncome("VA", 100, 2, 2035)
 	addIncome("VR", 75, 2, 2035)

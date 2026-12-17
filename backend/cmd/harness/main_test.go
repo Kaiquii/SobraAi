@@ -11,8 +11,6 @@ import (
 	"testing"
 )
 
-// All branch-policy cases use this runner state, never real branch creation or
-// checkout commands, including when the simulated agent violates the policy.
 type simulatedGitState struct {
 	branch   string
 	detached bool

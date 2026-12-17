@@ -2,7 +2,6 @@ package patrimony
 
 import "time"
 
-// Amounts are stored as integer cents; only the current balance is retained.
 type FGTSBalance struct {
 	UserID      uint `gorm:"primaryKey"`
 	AmountCents int64

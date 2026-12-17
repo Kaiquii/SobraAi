@@ -107,8 +107,6 @@ func TestAutomaticRoutingReusesObservedFallbackAcrossRequestsAndHonorsLegacyOver
 	if _, err := first.generateText(GeminiRequest{}); err != nil {
 		t.Fatal(err)
 	}
-	// Simulate the model-specific retry interval expiring, without touching any
-	// account or per-user allowance. The observed fallback should remain favored.
 	openRouterCooldowns.Lock()
 	delete(openRouterCooldowns.until, client.account+":"+preferredAssistantModelID)
 	openRouterCooldowns.Unlock()

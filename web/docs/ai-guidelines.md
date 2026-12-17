@@ -76,6 +76,10 @@ Por orientação permanente do usuário em 24/11/2026, a verificação visual us
 
 ## Textos, mensagens e documentação
 
+Aplicar a [política comum de código sem comentários](../../docs/rules.md#código-sem-comentários)
+na implementação e revisão do harness. Não adicionar comentários explicativos,
+JSDoc, TODO/FIXME ou código comentado; preservar somente diretivas técnicas necessárias.
+
 - Todo texto exibido ao usuário deve ser revisado com cuidado antes de finalizar a alteração.
 - Frases completas devem ter pontuação adequada, incluindo ponto final, interrogação ou exclamação quando fizer sentido.
 - Textos em português devem usar acentuação correta, como `não`, `mês`, `descrição`, `configuração`, `relatórios`, `usuário` e `salário`.

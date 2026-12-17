@@ -31,7 +31,6 @@ class ExpenseFormValidatorTest {
     fun acceptsTheCurrentValidFormRules() {
         assertNull(validateExpenseForm("10,50", "Compra", 1, "Observação", "Campos"))
         assertNull(validateExpenseForm("10", "Compra", 1, "", "Campos"))
-        // A migração preserva a validação atual, inclusive a ausência de trim/parse.
         assertNull(validateExpenseForm(" ", " ", 1, "", "Campos"))
     }
 }

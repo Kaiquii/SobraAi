@@ -13,7 +13,6 @@ import platform.UIKit.UIApplicationState.UIApplicationStateActive
 import platform.UIKit.UIViewController
 import kotlin.coroutines.resume
 
-/** The Swift host owns exactly one instance, including its Keychain store and HTTP client. */
 class IosApp(apiBaseUrl: String, sessionService: String) {
     private val scope = MainScope()
     private val client = lazy(::createPlatformHttpClient)
@@ -61,7 +60,6 @@ private class AppleBiometrics : BiometricAuthenticator {
 
     override fun kind(): BiometricKind {
         val context = LAContext()
-        // LocalAuthentication populates biometryType after evaluating availability.
         context.canEvaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, null)
         return when (context.biometryType) {
             LABiometryTypeFaceID -> BiometricKind.FaceId

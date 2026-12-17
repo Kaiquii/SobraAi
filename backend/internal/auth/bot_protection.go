@@ -54,9 +54,6 @@ var configuredBotProtection = botProtection{
 	validators: map[string]botProtectionValidator{},
 }
 
-// ConfigureBotProtectionFromEnv configures the public e-mail endpoint checks.
-// Disabled is the safe default for existing clients. Monitor validates supplied
-// tokens without blocking old clients; enforce requires a valid token.
 func ConfigureBotProtectionFromEnv() error {
 	mode := strings.ToLower(strings.TrimSpace(os.Getenv("BOT_PROTECTION_MODE")))
 	if mode == "" {

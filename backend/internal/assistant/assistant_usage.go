@@ -22,8 +22,6 @@ type assistantMessageBudget struct {
 	maxAttempts atomic.Int32
 }
 
-// Shared by every generation/attempt belonging to one chat HTTP request.
-// A fresh request gets a fresh budget, independently of the daily user limit.
 func withAssistantMessageBudget(ctx context.Context) context.Context {
 	return context.WithValue(ctx, assistantMessageBudgetKey{}, &assistantMessageBudget{})
 }
@@ -33,8 +31,6 @@ func assistantMessageBudgetExhausted(ctx context.Context) bool {
 	return ok && budget.started.Load()
 }
 
-// The generation claims the message once, with an allowance derived from its
-// distinct catalog candidates. Another client/stage cannot reset or enlarge it.
 func beginAssistantGeneration(ctx context.Context, modelCount int) bool {
 	budget, ok := ctx.Value(assistantMessageBudgetKey{}).(*assistantMessageBudget)
 	if !ok {
@@ -60,8 +56,6 @@ func withAssistantUsage(ctx context.Context, userID uint) context.Context {
 	return context.WithValue(ctx, assistantUsageContextKey{}, identity)
 }
 
-// Only completion HTTP attempts consume this allowance. Catalog queries,
-// preference changes and local expense confirmations do not call this gate.
 func reserveAssistantCall(ctx context.Context) error {
 	if budget, ok := ctx.Value(assistantMessageBudgetKey{}).(*assistantMessageBudget); ok {
 		for {
@@ -131,8 +125,6 @@ func (limiter *assistantUsageLimiter) reserve(identity assistantUsageIdentity, n
 	minuteAgo := now.Add(-time.Minute)
 	if limiter.lastPruned.IsZero() || now.Sub(limiter.lastPruned) >= time.Minute {
 		for id, entry := range limiter.users {
-			// Keep the previous day's last minute for a true rolling minute limit
-			// across midnight. Every other expired daily entry can be discarded.
 			if entry.dayStart != midnight.Unix() && !entry.lastCall.After(minuteAgo) {
 				delete(limiter.users, id)
 			}

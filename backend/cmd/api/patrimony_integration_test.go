@@ -15,7 +15,6 @@ import (
 
 func testPatrimonyLifecycle(t *testing.T, db *gorm.DB, request func(string, string, string, string, int) map[string]any, owner, other string) {
 	t.Helper()
-	// Reproduce upgrade from the deployed schema (versions 1..5), with existing users and financial data.
 	if err := db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Exec("DROP TABLE investments, fgts_balances, investment_categories, premium_courtesies, premium_subscriptions, premium_billing_invoices, premium_checkout_attempts, premium_google_play_purchases").Error; err != nil {
 			return err
@@ -93,7 +92,6 @@ func testPatrimonyLifecycle(t *testing.T, db *gorm.DB, request func(string, stri
 	if summary["fgts"] != nil || summary["total_patrimony"] != 0.20 {
 		t.Fatalf("delete totals: %v", summary)
 	}
-	// Database constraints reject invalid money and deleting a user removes only their patrimony.
 	var user auth.User
 	if err := db.Where("email = ?", "other@example.test").First(&user).Error; err != nil {
 		t.Fatal(err)

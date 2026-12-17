@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "common": ["AGENTS.md", "docs/rules.md", "docs/git.md"],
+  "common": ["AGENTS.md", "docs/rules.md", "docs/git.md", "docs/codigo-sem-comentarios.md"],
   "projects": {
     "web": [
       "web/AGENTS.md",

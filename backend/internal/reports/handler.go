@@ -20,7 +20,6 @@ import (
 
 func RegisterRoutes(rg *gin.RouterGroup) {
 	reportsGroup := rg.Group("/reports")
-	// The Home screen uses this report for its free monthly summary.
 	reportsGroup.GET("/summary", getMonthlySummary)
 	exclusive := reportsGroup.Group("", premium.RequireAccess)
 	{
@@ -176,8 +175,6 @@ func getMonthlySummary(c *gin.Context) {
 	})
 }
 
-// Only the available total changes. Removing each benefit's net balance keeps
-// its expenses from also reducing the money left in the other payment sources.
 func balanceWithBenefitPreferences(inclusive, remainingVA, remainingVR float64, excludeVA, excludeVR bool) float64 {
 	if excludeVA {
 		inclusive -= remainingVA

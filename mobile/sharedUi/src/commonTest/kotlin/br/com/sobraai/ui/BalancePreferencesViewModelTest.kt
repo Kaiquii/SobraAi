@@ -111,7 +111,6 @@ class BalancePreferencesViewModelTest {
                 val expected = if (benefit == BalanceBenefit.VA) BalancePreferencesUpdate(exclude_va_from_available = false)
                     else BalancePreferencesUpdate(exclude_vr_from_available = false)
                 assertEquals(listOf("synthetic" to expected), source.writes)
-                // Returning to the screen, including a retry action, cannot cancel or race the PATCH.
                 model.load("synthetic")
                 model.load("synthetic", force = true); runCurrent()
                 assertEquals(1, source.reads.size)

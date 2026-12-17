@@ -71,7 +71,6 @@ fun AssistantScreen(
 ) {
     val context = LocalUiServices.current
     val sessionManager = remember { context.session }
-    // Do not interpret the collector's initial value as a real logout on route reentry.
     val observedSession by produceState<ObservedAssistantSession?>(null, sessionManager) {
         sessionManager.token.collect { value = ObservedAssistantSession(it) }
     }
@@ -91,7 +90,6 @@ fun AssistantScreen(
     var listHeight by remember { mutableIntStateOf(0) }
     val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
-    // SignedInScreens owns this saveable scope and discards it when the account closes.
     var input by rememberSaveable { mutableStateOf("") }
     var showConversations by remember(userToken) { mutableStateOf(false) }
     var isListening by remember { mutableStateOf(false) }
@@ -228,7 +226,6 @@ fun AssistantScreen(
                         listHeight = size.height
                         val itemCount = uiState.messages.size + if (uiState.isSending) 1 else 0
                         if (shrinking && itemCount > 0) {
-                            // Acompanha o redimensionamento sem enfileirar animações de rolagem.
                             listState.requestScrollToItem(itemCount - 1)
                         }
                     },

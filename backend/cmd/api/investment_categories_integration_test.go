@@ -22,7 +22,6 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	if err := db.Where("email = ?", "owner@example.test").First(&ownerUser).Error; err != nil {
 		t.Fatal(err)
 	}
-	// Exercise upgrade from migration 6 with the original text category contract.
 	if err := db.Transaction(func(tx *gorm.DB) error {
 		return tx.Exec("ALTER TABLE investments DROP COLUMN category_id; DROP TABLE investment_categories, premium_courtesies, premium_subscriptions, premium_billing_invoices, premium_checkout_attempts, premium_google_play_purchases; DELETE FROM schema_migrations WHERE version >= 7").Error
 	}); err != nil {
@@ -52,8 +51,6 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	if err := db.First(&personalCDI, upgraded.CategoryID).Error; err != nil || personalCDI.UserID == nil || *personalCDI.UserID != ownerUser.ID || personalCDI.Name != "CDI" {
 		t.Fatalf("migration 7 did not preserve the personal CDI category: %+v %v", personalCDI, err)
 	}
-	// Reconstruct schema 7 in this disposable fixture by removing only migration
-	// 8's global seed. Existing personal CDI and its investment must survive 7 -> 8.
 	if err := db.Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("user_id IS NULL AND name = ?", "CDI").Delete(&patrimony.InvestmentCategory{}).Error; err != nil {
 			return err
@@ -161,8 +158,6 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	request("POST", investments, other, fmt.Sprintf(`{"name":"Forbidden","category_id":%.0f,"amount":1}`, categoryID), 404)
 	request("POST", investments, owner, `{"name":"Invalid","category_id":99999999,"amount":1}`, 404)
 	monthlyBefore := request("GET", "/api/reports/summary?month=12&year=2032", owner, "", 200)
-	// Read the generated ID only after the insert completes. Go permits evaluating
-	// a struct return value before a method call in another return expression.
 	generated := request("POST", investments, owner, `{"name":"New legacy category","category":"Generated legacy category","amount":1}`, 201)["data"].(map[string]any)
 	generatedID := generated["category_id"].(float64)
 	if generatedID <= 0 {
@@ -190,7 +185,6 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	request("PATCH", investmentPath, other, fmt.Sprintf(`{"category_id":%.0f}`, categoryID), 404)
 	request("PATCH", path, owner, `{"name":"CDB"}`, 409)
 	request("DELETE", path, owner, "", 409)
-	// Force the second write to fail: both category name and legacy labels must roll back.
 	if err := db.Exec(`CREATE FUNCTION reject_category_rename_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.category = 'Reject rename' THEN RAISE EXCEPTION 'test failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER reject_category_rename_test BEFORE UPDATE ON investments FOR EACH ROW EXECUTE FUNCTION reject_category_rename_test()`).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -210,7 +204,6 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	if updated.Category != "Estrategia atualizada" || updated.CategoryID != uint(categoryID) || updated.AmountCents != 12345 {
 		t.Fatalf("rename changed money or failed propagation: %+v", updated)
 	}
-	// Text writes from older app versions resolve to the same catalog entry.
 	legacy := request("POST", investments, owner, `{"name":"Old client","category":"cdb","amount":0}`, 201)["data"].(map[string]any)
 	if legacy["category_id"] != defaultIDs["CDB"] || legacy["category"] != "CDB" {
 		t.Fatalf("legacy category resolution: %v", legacy)
@@ -219,7 +212,6 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	request("DELETE", path, owner, "", 200)
 	request("DELETE", path, owner, "", 404)
 	request("PATCH", investmentPath, owner, fmt.Sprintf(`{"category_id":%.0f}`, categoryID), 404)
-	// If investment creation fails, an automatically resolved personal category must not persist.
 	if err := db.Exec(`CREATE FUNCTION reject_category_insert_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.name = 'Reject new investment' THEN RAISE EXCEPTION 'test failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER reject_category_insert_test BEFORE INSERT ON investments FOR EACH ROW EXECUTE FUNCTION reject_category_insert_test()`).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +228,6 @@ func testInvestmentCategories(t *testing.T, db *gorm.DB, request func(string, st
 	}
 	request("DELETE", investmentPath, owner, "", 200)
 	request("DELETE", fmt.Sprintf("%s/%.0f", investments, legacy["id"]), owner, "", 200)
-	// User removal cascades through owned categories and investments, preserving system categories.
 	probe := auth.User{Name: "Category cascade", Email: "category-cascade@example.test", Password: "unused"}
 	if err := db.Create(&probe).Error; err != nil {
 		t.Fatal(err)

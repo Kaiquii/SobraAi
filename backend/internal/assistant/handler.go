@@ -67,11 +67,7 @@ func chat(c *gin.Context) {
 			c.JSON(http.StatusOK, ChatResponse{ConversationID: conversation.ID, Reply: localToolReply("create_expense", toolResult), ToolCall: "create_expense", ToolResult: toolResult})
 			return
 		}
-		// A short affirmation may answer a conversational question. Only an
-		// immediately preceding expense proposal is confirmed locally.
 	}
-	// Omitted/blank model_id always delegates routing to the backend. Old saved
-	// preferences remain available to legacy endpoints but never pin the new app.
 	selected := ""
 	if req.ModelID != nil {
 		selected = strings.TrimSpace(*req.ModelID)

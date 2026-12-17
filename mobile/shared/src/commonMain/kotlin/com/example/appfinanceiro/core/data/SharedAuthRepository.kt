@@ -16,7 +16,6 @@ open class SharedAuthRepository(private val api: AuthApi, private val protection
 
     private suspend fun proof(path: String, email: String): AuthProtectionProof {
         val proof = checkNotNull(protection) { "Proteção de cadastro/recuperação não configurada nesta plataforma." }.newProof(path, email)
-        // O contrato Apple precisa ser confirmado pelo backend antes de enviar outra prova.
         check(proof.provider == "play_integrity" && proof.token.isNotBlank()) { "Protocolo de proteção não suportado pelo contrato atual." }
         return proof
     }

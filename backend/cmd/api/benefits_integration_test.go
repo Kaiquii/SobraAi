@@ -46,7 +46,6 @@ func testBenefitsLifecycle(t *testing.T, db *gorm.DB, request func(string, strin
 			t.Fatalf("future delete: %d", count)
 		}
 	}
-	// No carry-forward: January has no income although December has unspent benefits.
 	summary := request("GET", "/api/reports/summary?month=1&year=2033", owner, "", 200)
 	if summary["va"] != float64(0) || summary["vr"] != float64(0) {
 		t.Fatalf("carried balance: %v", summary)
@@ -71,7 +70,6 @@ func testBenefitsLifecycle(t *testing.T, db *gorm.DB, request func(string, strin
 	check(300, 500)
 	request("DELETE", path, owner, "", 200)
 	check(500, 500)
-	// A failing later row must roll back all preceding recurring writes.
 	if err := db.Exec(`CREATE FUNCTION reject_benefit_test() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.source = 'VA' AND NEW.year = 2040 AND NEW.month = 2 THEN RAISE EXCEPTION 'test failure'; END IF; RETURN NEW; END $$; CREATE TRIGGER reject_benefit_test BEFORE INSERT OR UPDATE ON incomes FOR EACH ROW EXECUTE FUNCTION reject_benefit_test()`).Error; err != nil {
 		t.Fatal(err)
 	}

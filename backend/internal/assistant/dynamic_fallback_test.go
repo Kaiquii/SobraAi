@@ -208,7 +208,6 @@ func TestDynamicFallbackVisitsEachUniqueCatalogModelAtMostOnce(t *testing.T) {
 			}
 			client := generator.(*openRouterClient)
 			if duplicate {
-				// Bypass catalogue deduplication to exercise the runtime traversal.
 				models := append([]AssistantModel(nil), client.models...)
 				client.models = append(client.models, models...)
 			}

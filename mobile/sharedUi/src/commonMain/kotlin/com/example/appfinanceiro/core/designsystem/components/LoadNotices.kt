@@ -6,7 +6,6 @@ data class LoadFailure<T>(val source: T, val label: String, val error: String?,
     val networkFailure: NetworkFailureKind?, val cached: Boolean, val retrying: Boolean)
 data class LoadNotice<T>(val sources: Set<T>, val message: String, val retrying: Boolean)
 
-/** Shared by every screen with independent reads. API failures are never guessed from text. */
 fun <T> loadNotices(reads: List<LoadFailure<T>>): List<LoadNotice<T>> {
     val failures = reads.filter { it.error != null }
     val handled = mutableSetOf<T>()

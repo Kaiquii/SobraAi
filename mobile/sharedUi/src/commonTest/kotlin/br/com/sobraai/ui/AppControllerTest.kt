@@ -244,7 +244,7 @@ class AppControllerTest {
         assertEquals(AppRoute.BiometricOffer, controller.state.value.route)
         assertNull(memory.content.value.token)
         bio.accepted = true
-        controller.lock() // background during login offer
+        controller.lock()
         controller.finishLogin(true); runCurrent()
         assertEquals(AppRoute.Locked, controller.state.value.route)
         assertTrue("pessoa@example.invalid" in memory.content.value.biometricEnabledEmails)

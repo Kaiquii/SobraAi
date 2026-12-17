@@ -67,9 +67,6 @@ func TestCapturedQualifiedPlansRemainExecutable(t *testing.T) {
 					t.Fatalf("query lost semantics: %+v %v", query, err)
 				}
 				if want == "budget" {
-					// Continue the actual captured plan through the renderer with a
-					// synthetic authenticated snapshot. A valid intent alone is not
-					// sufficient if the user never receives the requested proposal.
 					reply, result, err := renderFinancialGuidance(query, 7, []expenses.Expense{
 						{UserID: 7, CategoryID: 1, Amount: 100, Month: 8, Year: 2026, PaymentSource: "Salario"},
 						{UserID: 7, CategoryID: 1, Amount: 200, Month: 9, Year: 2026, PaymentSource: "Salario"},

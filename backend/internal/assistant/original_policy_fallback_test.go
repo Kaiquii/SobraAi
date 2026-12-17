@@ -169,7 +169,6 @@ func TestOriginalPolicyFallbackRecoversWithinMessageAndRemembersReplacement(t *t
 			if client.modelUsed() != "test/replacement:free" || routerCooldownRemaining(client.account+":"+preferredAssistantModelID) <= 0 || routerCooldownRemaining(client.account) != 0 {
 				t.Fatal("model failure was not isolated or replacement was not retained")
 			}
-			// A later generation in the same HTTP message must not spend more.
 			if _, err := generator.generateText(GeminiRequest{}); err == nil {
 				t.Fatal("same message was allowed another generation after recovery")
 			}

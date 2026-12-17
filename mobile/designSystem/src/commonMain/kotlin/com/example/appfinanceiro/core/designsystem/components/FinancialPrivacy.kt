@@ -89,7 +89,6 @@ fun FinancialValue(
 ) {
     val hidden = LocalFinancialPrivacy.current.valuesHidden
     val skeletonColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)
-    // Mede o mesmo texto nos dois estados, preservando largura, altura e baseline.
     val valueModifier = if (hidden) modifier
         .clearAndSetSemantics { contentDescription = "Valor oculto" }
         .drawWithContent {

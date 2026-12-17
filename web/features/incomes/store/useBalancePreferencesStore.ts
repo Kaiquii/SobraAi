@@ -63,7 +63,6 @@ export const useBalancePreferencesStore = create<BalancePreferencesState>((set, 
 
   function session(): SessionScope | null {
     const auth = useAuthStore.getState();
-    // Unresolved hydration is not evidence of logout or a different account.
     if (!auth.hasHydrated) return null;
     const token = auth.isAuthenticated ? getBrowserAuthToken() : null;
     const epoch = getBrowserAuthSessionEpoch();
@@ -194,7 +193,6 @@ export const useBalancePreferencesStore = create<BalancePreferencesState>((set, 
           needsReconciliation: true,
           saveError: getApiErrorMessage(error, "Não foi possível confirmar a alteração da preferência."),
         });
-        // A lost response may follow a committed write. Reconcile once, never resend.
         await read(scope);
         return false;
       } finally {

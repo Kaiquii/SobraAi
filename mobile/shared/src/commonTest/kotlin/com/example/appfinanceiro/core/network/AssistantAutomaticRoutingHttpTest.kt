@@ -35,7 +35,6 @@ class AssistantAutomaticRoutingHttpTest {
                 assertEquals("Segunda mensagem", body.getValue("message").jsonPrimitive.content)
                 assertEquals("41", body.getValue("conversation_id").jsonPrimitive.content)
             }
-            // Routing metadata may change on the server without a new client preference.
             respond("""{"conversation_id":41,"reply":"Resposta sintética","routing_mode":"automatic"}""")
         }) { configureFinanceHttpClient() }
         try {

@@ -10,8 +10,6 @@ coverage_summary="$artifact_directory/coverage.txt"
 cd "$repository_root"
 mkdir -p "$go_cache_directory"
 export GOCACHE="$go_cache_directory"
-# Never pass the caller's real inference credential into automated tests.
-# Provider tests use local/mock transports and their own synthetic credentials.
 export OPENROUTER_API_KEY=harness-no-real-inference
 
 if [ "$#" -eq 1 ] && [ "$1" = "--quick" ]; then
@@ -57,6 +55,6 @@ echo "[test] Gerando resumo de cobertura..."
 go tool cover -func="$coverage_profile" > "$coverage_summary"
 tail -n 1 "$coverage_summary"
 if [ "$integration" = true ]; then
-    go test -tags=integration ./cmd/api -count=1 -timeout=5m -coverpkg=./internal/...,./cmd/api -coverprofile="$artifact_directory/integration.out"
+    go test -tags=integration ./cmd/api ./internal/premium -count=1 -timeout=5m -coverpkg=./internal/...,./cmd/api -coverprofile="$artifact_directory/integration.out"
 fi
 echo "[test] Harness completo concluido. Artefatos em $artifact_directory"

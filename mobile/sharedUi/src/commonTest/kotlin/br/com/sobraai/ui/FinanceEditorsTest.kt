@@ -20,7 +20,7 @@ class FinanceEditorsTest {
         val gate = CompletableDeferred<Unit>()
         fake.beforeWrite = { gate.await() }
         editor.save(); editor.save(); runCurrent()
-        assertEquals(2, fake.writes) // one category, one expense
+        assertEquals(2, fake.writes)
         assertTrue(editor.mutation.state.value.busy)
         gate.complete(Unit); runCurrent()
         assertEquals(1, saved)

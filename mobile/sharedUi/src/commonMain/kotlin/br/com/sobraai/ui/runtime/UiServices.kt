@@ -18,7 +18,6 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.time.Duration.Companion.seconds
 
-/** Native capabilities are injected once by the host; all routes and presentation stay common. */
 class UiServices(
     val session: SessionStore,
     val finance: SharedFinanceRepository,
@@ -62,7 +61,6 @@ val LocalUiServices = staticCompositionLocalOf<UiServices> { error("O host preci
 internal val LocalPresentationStore = staticCompositionLocalOf<PresentationStore?> { null }
 internal val LocalPresentationRoute = staticCompositionLocalOf { "" }
 
-/** Keeps tab models alive while the shared navigation changes; closing the session cancels all. */
 internal class PresentationStore {
     private val models = mutableMapOf<String, PresentationModel>()
     @Suppress("UNCHECKED_CAST")
@@ -84,8 +82,6 @@ open class PresentationModel(private val readClock: TimeSource = TimeSource.Mono
             (previous.job.isActive || (reuseRecent &&
                 previous.completedAt?.elapsedNow()?.let { it < 60.seconds } == true))) return previous.job
         readers.remove(key)?.job?.cancel()
-        // Register before starting: Main.immediate can complete a read synchronously.
-        // Only navigation opts in; explicit retries and mutations keep their normal semantics.
         lateinit var reader: Reader
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             block()
@@ -113,12 +109,10 @@ fun <T : PresentationModel> rememberPresentation(key: String, factory: (UiServic
     return model
 }
 
-/** New feedback replaces stale feedback instead of waiting in a long snackbar queue. */
 suspend fun SnackbarHostState.collectAppNotifications(events: Flow<AppNotificationVisuals>) {
     events.collectLatest { showSnackbar(it) }
 }
 
-/** Screen messages have one common host, including on iPhone. */
 object UiToast {
     const val LENGTH_SHORT = 0
     const val LENGTH_LONG = 1

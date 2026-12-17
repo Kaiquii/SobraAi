@@ -48,7 +48,6 @@ export function PremiumPlansView({ origin, openAssistant }: { origin: PremiumOri
     const epoch = getBrowserAuthSessionEpoch();
     let checkoutTab: Window | null = null;
     try {
-      // Reserve the tab during the click, before the API request loses user activation.
       checkoutTab = window.open("about:blank", "_blank");
       if (checkoutTab) checkoutTab.opener = null;
 

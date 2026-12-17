@@ -1,7 +1,5 @@
 package assistant
 
-// Only fixed parser reasons may be logged. Neither the failed plan nor a
-// decoder/provider error can become a log field, even after future changes.
 func financialQueryRejectionReason(err error) string {
 	if err == nil {
 		return "unknown"

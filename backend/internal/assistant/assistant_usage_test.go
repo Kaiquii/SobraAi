@@ -71,7 +71,6 @@ func TestAssistantUsageMinuteGateIsRollingAndIsolatedByUser(t *testing.T) {
 
 func TestAssistantUsageDailyLimitResetsAtUTCMidnight(t *testing.T) {
 	var limiter assistantUsageLimiter
-	// A local timezone cannot change the UTC billing window.
 	now := time.Date(2026, 10, 28, 20, 40, 0, 0, time.FixedZone("SaoPaulo", -3*3600))
 	for i := range 20 {
 		if err := limiter.reserve(usageTestIdentity(11), now.Add(time.Duration(i)*time.Minute), 6, 20); err != nil {

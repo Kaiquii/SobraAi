@@ -36,7 +36,7 @@ func googlePlayCheckout(c *gin.Context) {
 		writePlayError(c, errPlayPurchase)
 		return
 	}
-	key, err := googlePlayStart(db, user, body.Plan)
+	key, err := googlePlayStart(db, user, body.Plan, c.GetString("user_email"))
 	if err != nil {
 		writePlayError(c, err)
 		return

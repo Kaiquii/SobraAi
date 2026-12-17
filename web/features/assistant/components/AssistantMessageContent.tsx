@@ -28,7 +28,6 @@ function formattedLines(lines: MessageLine[]) {
     const items: ReactNode[] = [];
     while (index < lines.length && lines[index].listItem) {
       if (index > start) items.push("\n");
-      // Markers stay in text nodes: copy and reading order do not depend on CSS counters.
       items.push(
         <span
           key={index}

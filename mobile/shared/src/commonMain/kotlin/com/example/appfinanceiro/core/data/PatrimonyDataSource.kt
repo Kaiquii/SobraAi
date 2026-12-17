@@ -12,7 +12,6 @@ interface PatrimonyDataSource {
     suspend fun deleteInvestment(token: String, id: Int)
 }
 
-/** Shares the host's authenticated transport; never reads or mutates monthly finances. */
 class SharedPatrimonyRepository(private val transport: ApiTransport) : PatrimonyDataSource, InvestmentCategoriesDataSource {
     private fun bearer(token: String): String {
         require(token.isNotBlank()) { "Sessão inválida. Entre novamente." }

@@ -1,4 +1,3 @@
-# Modelo sem credenciais. Copie para docker-compose.yml e configure o .env local.
 version: '3.8'
 
 services:

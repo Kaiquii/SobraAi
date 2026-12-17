@@ -5,7 +5,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 
-/** Presentation only: the API type, never the payment status or category, selects the accent. */
 enum class ExpenseTypeStyle(private val light: Color, private val dark: Color) {
     Unique(Color(0xFF1565C0), Color(0xFF60A5FA)),
     Installment(Color(0xFF6D28D9), Color(0xFFB49AFF)),

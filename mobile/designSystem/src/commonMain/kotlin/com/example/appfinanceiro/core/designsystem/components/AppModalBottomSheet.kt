@@ -24,7 +24,6 @@ private class BottomSheetKeyboardInsets {
     var current: WindowInsets? = null
 }
 
-/** Keeps swipe dismissal available without discarding input while the keyboard is open. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppModalBottomSheet(
@@ -40,8 +39,6 @@ fun AppModalBottomSheet(
     var keyboardVisible by remember { mutableStateOf(true) }
     val currentDensity by rememberUpdatedState(LocalDensity.current)
     val currentDismissEnabled by rememberUpdatedState(dismissEnabled)
-    // Read current insets in callbacks too: the remembered SheetState must not capture
-    // the keyboard visibility from the first composition or lag behind its animation.
     val canDismiss = {
         currentDismissEnabled && keyboardInsets.current?.getBottom(currentDensity) == 0
     }
@@ -58,13 +55,9 @@ fun AppModalBottomSheet(
         containerColor = containerColor,
         contentColor = contentColor
     ) {
-        // Android hosts the sheet in its own dialog window. Observe that window's
-        // IME rather than the underlying screen's insets; this is common on iOS too.
         val dialogKeyboardInsets = WindowInsets.ime
         val dialogKeyboardVisible = dialogKeyboardInsets.getBottom(LocalDensity.current) > 0
         SideEffect {
-            // iOS may return a fresh WindowInsets wrapper on each composition. Keep
-            // its reference outside snapshot state to avoid a recomposition loop.
             keyboardInsets.current = dialogKeyboardInsets
             keyboardVisible = dialogKeyboardVisible
         }

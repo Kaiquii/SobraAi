@@ -21,8 +21,6 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// Only versioned build assets: never cache HTML, RSC navigation or API responses.
-// fetch is the native service-worker transport, outside the application's Axios layer.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -37,7 +35,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   event.respondWith((async () => {
-    // Storage can be unavailable or full on mobile. Network loading must still work.
     const cache = await caches.open(STATIC_CACHE).catch(() => null);
     const cached = cache ? await cache.match(request).catch(() => null) : null;
     if (cached) return cached;

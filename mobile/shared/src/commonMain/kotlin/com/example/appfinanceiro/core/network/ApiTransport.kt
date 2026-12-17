@@ -35,8 +35,6 @@ expect fun createPlatformHttpClient(): HttpClient
 
 internal fun HttpClientConfig<*>.configureFinanceHttpClient() {
     expectSuccess = false
-    // Ktor segue GET/HEAD, recusa downgrade HTTPS e remove Bearer ao mudar de host.
-    // Escritas não são reenviadas automaticamente por redirecionamento.
     followRedirects = true
     install(HttpTimeout) {
         connectTimeoutMillis = 30_000
@@ -76,8 +74,6 @@ class ApiTransport(
             try {
                 return executeOnce(method, path, authorization, query, body, authenticated)
             } catch (error: NetworkRequestException) {
-                // Dá tempo para a conexão transitória se recuperar, inclusive no retorno ao app.
-                // Somente GET sem corpo repete; timeouts e escritas mantêm os limites originais.
                 if (method != "GET" || body != null || error.kind != NetworkFailureKind.Connection ||
                     retries >= connectionRetryDelays.size) throw error
                 delay(connectionRetryDelays[retries++])

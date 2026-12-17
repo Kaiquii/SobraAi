@@ -5,8 +5,6 @@ import (
 	"time"
 )
 
-// One completion sees the current authenticated snapshot before interpreting
-// and answering. Never fetch a different snapshot after the model has answered.
 func interpreterRequestWithFacts(now time.Time, categories []string, history []Message, message string, facts map[string]any, drafts ...map[string]any) (GeminiRequest, error) {
 	projected, err := compactAnalysisFactsForPrompt(facts)
 	if err != nil {

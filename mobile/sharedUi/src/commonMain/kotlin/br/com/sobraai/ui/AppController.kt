@@ -37,7 +37,6 @@ internal sealed interface PremiumAccessState {
     val showPremiumIndicator: Boolean get() = this is Verified && !access.hasAccess
 }
 
-/** Scoped to one host instance; credentials never enter a saveable Compose state. */
 class AppController(
     private val loginRequest: suspend (String, String) -> LoginResponse,
     private val session: SessionStore,
@@ -294,8 +293,6 @@ class AppController(
     }
 
     fun enterBackground() {
-        // Switching apps preserves an already unlocked session and its presentation.
-        // A pending initial unlock must still reject late biometric callbacks.
         if (mutable.value.route == AppRoute.Locked) {
             lock()
         } else {
@@ -310,7 +307,6 @@ class AppController(
         background = true
         foreground = false
         unlockResultWhileInactive = null
-        // Hosts call this only for real background, never for the biometric sheet's inactive scene.
         if (biometricEnabled && mutable.value.route == AppRoute.Home) {
             resetPremiumAccess()
             workspace?.close(); workspace = null

@@ -17,7 +17,6 @@ data class SettingsListLoadState<T>(
     val error: String? = null
 )
 
-/** Keeps category/income reads and their visible state alive across shared navigation. */
 class SettingsListLoadViewModel<T> : PresentationModel() {
     private val mutable = MutableStateFlow(SettingsListLoadState<T>())
     val state = mutable.asStateFlow()
@@ -33,7 +32,6 @@ class SettingsListLoadViewModel<T> : PresentationModel() {
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: SessionExpiredException) {
-                // FinanceActionsViewModel already forwards expiration to the session controller.
                 currentCoroutineContext().ensureActive()
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()

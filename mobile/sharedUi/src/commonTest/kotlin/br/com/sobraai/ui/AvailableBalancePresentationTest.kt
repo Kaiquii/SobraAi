@@ -76,7 +76,6 @@ class AvailableBalancePresentationTest {
                 assertEquals(125.0, actual.restante_va)
                 assertEquals(500.0, actual.restante_vr)
             }
-            // A spent benefit and an overdrawn benefit must not be subtracted locally again.
             response = summary(1, 2027, true, true, 2000.0).copy(
                 restante_va = 0.0, restante_vr = -50.0, total_expense = 1375.0)
             model.loadAll("synthetic-token", 1, 2027, refreshKey = 5, reuseRecent = true)

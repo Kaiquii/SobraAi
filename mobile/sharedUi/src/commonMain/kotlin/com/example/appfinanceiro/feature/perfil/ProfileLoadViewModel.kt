@@ -15,7 +15,6 @@ data class ProfileLoadState(
     val error: String? = null
 )
 
-/** Retains the profile request across tab changes, just like the financial models. */
 class ProfileLoadViewModel(
     private val loadAndPersist: suspend (String) -> Unit,
     private val onExpired: () -> Unit
@@ -25,7 +24,6 @@ class ProfileLoadViewModel(
     private var lastToken: String? = null
 
     fun load(token: String, hasCachedData: Boolean, retry: Boolean = false) {
-        // Reopening a failed tab is not a user request to retry; keep the error stable.
         if (lastToken == token && mutable.value.error != null && !retry) return
         lastToken = token
         launchLatest("profile", token, reuseRecent = !retry) {

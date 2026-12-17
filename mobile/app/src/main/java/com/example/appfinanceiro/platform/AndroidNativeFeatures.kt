@@ -24,7 +24,6 @@ import java.io.ByteArrayOutputStream
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-/** Android APIs only. Screen layout, navigation and presentation live in sharedUi/commonMain. */
 class AndroidNativeFeatures(private val activity: FragmentActivity) : NativeFeatures, ReportFiles {
     private var photoResult: CancellableContinuation<Uri?>? = null
     private var documentResult: CancellableContinuation<Uri?>? = null

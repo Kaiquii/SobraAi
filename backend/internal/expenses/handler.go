@@ -576,7 +576,6 @@ func updateExpense(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
-		// Keep the legacy field meaningful for old app versions.
 		updateData["payment_source"] = normalizedSplits[0].PaymentSource
 		shouldReplacePaymentSplits = true
 	} else if hasLegacySource {

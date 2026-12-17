@@ -120,7 +120,7 @@ func TestOpenRouterReasoningControlHTTPKeepsBoundedFreePrivateBudget(t *testing.
 	for _, scenario := range []string{"success", "invalid_json", "provider_error"} {
 		t.Run(scenario, func(t *testing.T) {
 			var calls atomic.Int32
-			payloads := make(chan map[string]any, 2) // Two eligible models in this fixture.
+			payloads := make(chan map[string]any, 2)
 			setupRouterTest(t, func(w http.ResponseWriter, r *http.Request) {
 				if r.Method == http.MethodGet {
 					optional := testCatalogEntry("test/optional:free")

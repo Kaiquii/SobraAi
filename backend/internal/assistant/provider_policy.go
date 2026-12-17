@@ -13,10 +13,6 @@ import (
 	"unicode"
 )
 
-// The original no-collection policy is enforced on every completion by
-// data_collection=deny. The additional ZDR discovery restriction remains the
-// default; disabling it requires an explicit configuration choice. The router
-// still enforces deny even when that optional prefilter is disabled.
 func assistantRequiresZDR() (bool, error) {
 	value := strings.TrimSpace(os.Getenv("OPENROUTER_REQUIRE_ZDR"))
 	if value == "" {
@@ -37,8 +33,6 @@ type privateFreeEndpoint struct {
 	Pricing         map[string]json.RawMessage `json:"pricing"`
 }
 
-// /models?zdr=true alone can match a paid deployment of a free model family.
-// Intersect exact IDs AND zero endpoint prices, and never guess missing policy.
 func fetchPrivateFreeProviders(ctx context.Context) (map[string][]string, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, openRouterBaseURL+"/endpoints/zdr", nil)
 	if err != nil {

@@ -30,7 +30,6 @@ interface FinanceFilesDataSource {
     suspend fun avatar(token: String, reference: String): ByteArray
 }
 
-/** File boundary for Apple/KMP. Existing Android streaming/Retrofit entry points stay intact. */
 class KtorFinanceFiles(private val client: Lazy<HttpClient>, private val configuration: ApiConfiguration) : FinanceFilesDataSource {
     constructor(client: HttpClient, configuration: ApiConfiguration) : this(lazyOf(client), configuration)
 
@@ -80,7 +79,6 @@ class KtorFinanceFiles(private val client: Lazy<HttpClient>, private val configu
             client.value.prepareGet(url) {
                 if (url.host == base.host && url.port == base.port) header(HttpHeaders.Authorization, "Bearer $token")
             }.execute { response ->
-                // A public CDN failure must not invalidate the user's account.
                 checkResponse(response, authenticated = url.host == base.host && url.port == base.port)
                 require(response.headers[HttpHeaders.ContentType]?.startsWith("image/") == true) { "O servidor não retornou uma imagem." }
                 readLimited(response, 15 * 1024 * 1024)

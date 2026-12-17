@@ -21,8 +21,6 @@ import (
 
 const fastEvalCorpusSize = 4
 
-// This is a defensive tool ceiling, never authorization to make calls. Each
-// ledger carries the user's explicitly approved total, including prior profiles.
 const fastEvalMaximumAuthorizedTotal = 6
 const fastEvalLatencyCeilingMillis int64 = 10000
 
@@ -65,8 +63,6 @@ type fastEvalReport struct {
 	ManualSemanticReviewRequired bool           `json:"manual_semantic_review_required"`
 }
 
-// Locks fail closed rather than waiting or guessing whether another process is
-// still making its reserved request. A crash leaves a pending case for review.
 func fastEvalUpdateLedger(path string, update func(*fastEvalLedger) error) error {
 	lockPath := path + ".lock"
 	lock, err := os.OpenFile(lockPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
@@ -187,8 +183,6 @@ func (transport *fastEvalLedgerTransport) RoundTrip(request *http.Request) (*htt
 	response, err := transport.base.RoundTrip(request)
 	if response != nil {
 		transport.report.HTTPStatus = response.StatusCode
-		// The shared capture transport has already bounded and buffered the
-		// body. Inspect only fixed metadata; never persist an upstream error.
 		data, readErr := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 		_ = response.Body.Close()
 		response.Body = io.NopCloser(bytes.NewReader(data))
@@ -257,8 +251,6 @@ func fastEvalArtifactPath(value string) (string, error) {
 	return filepath.Join(parent, filepath.Base(value)), nil
 }
 
-// Opt-in, one case and one POST only. The human reviews each saved synthetic
-// response before explicitly selecting the next case in a separate execution.
 func TestAssistantFastEvaluation(t *testing.T) {
 	if os.Getenv("ASSISTANT_FAST_EVAL_ENABLE") != "1" {
 		t.Skip("fast evaluation requires explicit opt-in")
@@ -283,8 +275,6 @@ func TestAssistantFastEvaluation(t *testing.T) {
 			report.Passed, report.Reason = false, "output_write_failed"
 			t.Error("fast_eval_output_write_failed")
 		}
-		// An output failure must leave the durable reservation pending or
-		// halted, never record a successful case that cannot be reviewed.
 		if reservation != nil && report.LedgerReservationPersisted {
 			if err := fastEvalFinish(reservation.ledgerPath, report.CaseID, report.Reason, report.Passed); err != nil {
 				report.Passed, report.Reason = false, "ledger_finalize_failed"

@@ -38,7 +38,6 @@ export function useModalHistory(onBack: () => void) {
     const entry = { dismiss: () => callback.current() };
     modalStack.push(entry);
     window.addEventListener("popstate", handleModalBack);
-    // Defer the push so React's development effect rehearsal adds no history.
     armTimer = setTimeout(armHistory, 0);
     return () => {
       modalStack.splice(modalStack.indexOf(entry), 1);
@@ -59,7 +58,6 @@ export function useModalHistory(onBack: () => void) {
   }, []);
 }
 
-/** Native modal isolation, focus restoration and one viewport owner for form sheets. */
 export function ModalPanel({
   title,
   children,
@@ -114,7 +112,6 @@ export function ModalPanel({
       if (geometryChanged || !editable) {
         baselineWidth = width;
         baselineScale = scale;
-        // Rotation/zoom changes geometry, never the mounted form or its draft.
         if (geometryChanged || height > baselineHeight) baselineHeight = height;
       }
       keyboard.current =

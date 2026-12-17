@@ -48,7 +48,6 @@ class BenefitsTest {
             assertEquals(2000.0, summary.total_income); assertEquals(1750.0, summary.total_geral_disponivel)
             assertEquals(2, model.uiState.value.incomesData.size)
             model.loadIncomes("synthetic-token", 1, 2027); runCurrent()
-            // January income must not rewrite a still-visible December summary.
             assertEquals(600.0, model.uiState.value.summaryData?.va)
             assertEquals(2026, model.uiState.value.summaryData?.year)
             assertEquals(listOf(3), model.uiState.value.incomesData.map { it.id })

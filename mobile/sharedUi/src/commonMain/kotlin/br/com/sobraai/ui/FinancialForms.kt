@@ -22,7 +22,6 @@ fun amountInput(value: Double): String {
     }
 }
 
-/** Decimal input only; a negative sign is an explicit opt-in for legacy expense edits. */
 fun parseAmount(value: String, allowZero: Boolean = false, allowNegative: Boolean = false): Double? {
     val sign = if (allowNegative) "-?" else ""
     if (!Regex("$sign([0-9]+([,.][0-9]*)?|[,.][0-9]+)").matches(value.trim())) return null
@@ -75,7 +74,6 @@ data class ExpenseDraft(
             notes = expense.notes.orEmpty(), categoryId = expense.category_id,
             source = expense.payment_splits.singleOrNull()?.payment_source ?: expense.payment_source.orEmpty(),
             split = expense.payment_splits.size > 1, splits = expense.payment_splits.map { SplitDraft(it.payment_source, amountInput(it.amount)) },
-            // Never silently replace an unreadable legacy date with today.
             date = FinancialDate.parseApi(expense.date)?.display.orEmpty(), type = if (expense.type.equals("Unica", true)) "Única" else expense.type,
             installments = (expense.installments ?: 1).toString())
     }

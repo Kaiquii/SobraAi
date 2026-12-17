@@ -28,8 +28,6 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-// Intercept only the provider call; local API requests still use real TCP.
-// No integration scenario may contact an external LLM.
 type integrationLLMTransport struct {
 	base      http.RoundTripper
 	mu        sync.Mutex
@@ -80,8 +78,6 @@ func (transport *integrationLLMTransport) RoundTrip(req *http.Request) (*http.Re
 	return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(string(encoded))), Request: req}, nil
 }
 
-// All integration transports expose the same public catalog. Production caches
-// the public catalog independently from individual users and credentials.
 func integrationModelCatalogJSON() ([]byte, error) {
 	rows := make([]any, 0, 7)
 	for _, id := range []string{"mock/api:free", "mock/settings-a:free", "mock/settings-b:free", "mock/extra-conversation:free", "mock/promo-free", "mock/settings-fee:free", "mock/not-chat:free", "openrouter/auto"} {
@@ -107,9 +103,6 @@ func integrationModelCatalogJSON() ([]byte, error) {
 	return json.Marshal(map[string]any{"data": rows})
 }
 
-// Keep strict privacy discovery entirely synthetic as well. Exact model IDs
-// and endpoint prices mirror the shared catalog, so production filtering still
-// rejects the paid/non-chat fixtures rather than tests disabling the policy.
 func integrationZDREndpointsJSON() ([]byte, error) {
 	encoded, err := integrationModelCatalogJSON()
 	if err != nil {
@@ -134,7 +127,6 @@ func integrationZDREndpointsJSON() ([]byte, error) {
 	return json.Marshal(map[string]any{"data": rows})
 }
 
-// Never uses DB_DSN, .env, Docker's selected remote context or production volumes.
 func disposablePostgres(t *testing.T) *gorm.DB {
 	t.Helper()
 	host := "unix:///var/run/docker.sock"
@@ -335,8 +327,6 @@ func TestIntegrationAPI(t *testing.T) {
 	}
 	request("DELETE", expensePath, owner, "", 200)
 
-	// Seed persisted proposals, exercising confirmation without any LLM/network
-	// dependency. The server must revalidate even a malformed saved proposal.
 	var ownerUser auth.User
 	if err := db.Where("email = ?", "owner@example.test").First(&ownerUser).Error; err != nil {
 		t.Fatal(err)
@@ -437,7 +427,6 @@ func TestIntegrationAPI(t *testing.T) {
 	if summary["total_expense"] != float64(200) {
 		t.Fatalf("purchase total was repeated instead of divided: %v", summary)
 	}
-	// Force failure on the second installment and verify all writes roll back.
 	if err := db.Exec(`ALTER TABLE expenses ADD CONSTRAINT harness_fail_second CHECK (description <> 'Rollback' OR current_install < 2)`).Error; err != nil {
 		t.Fatal(err)
 	}
@@ -526,8 +515,6 @@ func TestIntegrationAPI(t *testing.T) {
 	testPatrimonyLifecycle(t, db, request, owner, other)
 	testInvestmentCategories(t, db, request, owner, other)
 	testAssistantAnalysisAndDraftContinuity(t, db, request, llmTransport, owner, other, ownerUser.ID, uint(catID))
-	// Remove the generated series via public endpoints before the existing
-	// category deletion checks. No production database is used by this test.
 	all := request("GET", "/api/expenses/", owner, "", 200)
 	for _, item := range all["expenses"].([]any) {
 		request("DELETE", fmt.Sprintf("/api/expenses/%.0f", item.(map[string]any)["id"]), owner, "", 200)

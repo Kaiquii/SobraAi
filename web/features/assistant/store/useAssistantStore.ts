@@ -66,7 +66,6 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
 
   function session() {
     const auth = useAuthStore.getState();
-    // Initial hydration has not observed a session yet; it is not a logout.
     if (!auth.hasHydrated) return null;
     const token = auth.isAuthenticated ? getBrowserAuthToken() : null;
     if (owner !== token) {
@@ -180,7 +179,6 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
       });
       let refreshHistory = false;
       try {
-        // One request only: a lost response may already have executed a financial action.
         const response = await assistantApi.sendMessage({
           message: clean,
           ...(activeConversationId !== null ? { conversation_id: activeConversationId } : {}),
@@ -248,7 +246,6 @@ export const useAssistantStore = create<AssistantState>((set, get) => {
     setActiveConversation: (id) => get().loadMessages(id),
     startNewConversation: () => {
       if (!session() || busy()) return false;
-      // Cooldown belongs to the account, not the selected conversation.
       set({
         activeConversationId: null,
         messages: [],

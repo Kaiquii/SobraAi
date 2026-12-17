@@ -202,8 +202,6 @@ func TestOpenRouterRejectsConflictingExpenseReadPlanBeforeSuccess(t *testing.T) 
 					t.Fatal("conflicting provider content escaped into an error or diagnostic")
 				}
 			}
-			// A new message may select the next verified model; this message may
-			// neither repair the intent nor consume another completion attempt.
 			if _, err := generator.generateText(GeminiRequest{DebugStage: "assistant_intent"}); err == nil || calls.Load() != 1 {
 				t.Fatal("conflicting response bypassed the single-message budget")
 			}

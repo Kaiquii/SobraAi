@@ -1,4 +1,3 @@
-/** Read-only policy decision; callers obtain the current branch without changing Git. */
 export function getGitBranchPolicyError(actualBranch, requiredBranch) {
   if (requiredBranch !== "main") {
     return "A proteção Git requiredBranch deve exigir main. Preserve o estado e informe o usuário; não desabilite a política para continuar.";

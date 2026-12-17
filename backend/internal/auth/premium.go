@@ -67,7 +67,6 @@ func changePremiumCourtesy(c *gin.Context, grant bool) {
 		if err := writeCourtesy(tx, id, adminID, grant); err != nil {
 			return err
 		}
-		// Keep the legacy display role in sync for the current Admin and apps.
 		if user.Role != role {
 			if err := tx.Model(&user).Update("role", role).Error; err != nil {
 				return err

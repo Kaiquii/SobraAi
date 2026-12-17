@@ -117,8 +117,6 @@ func TestAnalysisYearWindowAndPromptCoversVideoFailures(t *testing.T) {
 			t.Fatalf("missing contract: %s", required)
 		}
 	}
-	// Analysis is accepted as structured output, rather than rejected as an
-	// unknown intent and wasting the user's single allowed inference.
 	if _, err := parseFinancialIntent(`{"intent":"financial_analysis","reply":"Analise"}`); err != nil {
 		t.Fatal(err)
 	}

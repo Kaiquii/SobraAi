@@ -43,7 +43,7 @@ class TabReentryReadTest {
             }
             assertEquals(1, data.summaryReads)
             assertEquals(1, data.scheduledReads)
-            assertEquals(2, data.effectiveReads) // One per retained screen model.
+            assertEquals(2, data.effectiveReads)
             assertEquals(listOf(2026), reports.chartYears)
             assertEquals(1, profileReads)
             assertNotNull(report.uiState.value.monthComparison)
@@ -80,7 +80,7 @@ class TabReentryReadTest {
         try {
             model.loadExpenses("synthetic", 10, 2026, reuseRecent = true); runCurrent()
             data.readFailure = NetworkRequestException("Falha sintética", IllegalStateException("synthetic"))
-            model.loadExpenses("synthetic", 10, 2026); runCurrent() // Explicit refresh.
+            model.loadExpenses("synthetic", 10, 2026); runCurrent()
             val failure = assertNotNull(model.uiState.value.errorMessage)
             assertEquals(2, data.scheduledReads)
             model.loadExpenses("synthetic", 10, 2026, reuseRecent = true); runCurrent()
@@ -184,7 +184,7 @@ class TabReentryReadTest {
             model.read(); runCurrent()
             model.clock += 120.seconds
             model.read(); runCurrent()
-            assertEquals(1, model.calls) // Still pending, not stale.
+            assertEquals(1, model.calls)
             model.gate!!.complete(Unit); runCurrent()
             model.clock += 59.seconds
             model.read(); runCurrent(); assertEquals(1, model.calls)

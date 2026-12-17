@@ -43,7 +43,6 @@ struct SobraAiApplication: App {
                         Text("Configure o endereço HTTPS da API no projeto iOS para entrar no SobraAi.")
                     }.padding()
                 }
-                // The shared startup login has empty, disabled fields while Face ID is pending.
                 if phase != .active && (phase != .inactive || runtime.app?.canKeepStartupLoginVisible() != true) {
                     Color(uiColor: startupBackground).ignoresSafeArea()
                     Image("StartupIcon")

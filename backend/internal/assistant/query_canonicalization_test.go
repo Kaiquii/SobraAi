@@ -150,8 +150,6 @@ func TestOpenRouterFinancialQueryFormatsPreserveInvalidScopeForClarification(t *
 				if !reflect.DeepEqual(intent.provided["query"], want) {
 					t.Fatalf("normalization removed or rewrote malformed scope: got=%v want=%v", intent.provided["query"], want)
 				}
-				// Parsing precedes database access. A malformed required scope must
-				// ask for clarification even with no database available to query.
 				handled, _, toolCall, raw := executeFinancialQueryDB(context.Background(), nil, 7, intent.provided["query"], assistantNow())
 				result, ok := raw.(map[string]any)
 				if !handled || toolCall != "financial_analysis" || !ok || result["status"] != "needs_clarification" || result["reason"] != "invalid_query" {

@@ -9,7 +9,7 @@ import (
 func TestCurrentSavingsCapacityUsesOnlyTheCapturedCurrentPeriod(t *testing.T) {
 	brasilia := time.FixedZone("Brasilia", -3*60*60)
 	for _, now := range []time.Time{
-		time.Date(2036, 1, 1, 1, 15, 0, 0, time.UTC).In(brasilia), // Still December in Brasilia.
+		time.Date(2036, 1, 1, 1, 15, 0, 0, time.UTC).In(brasilia),
 		time.Date(2036, 1, 1, 0, 15, 0, 0, brasilia),
 		time.Date(2042, 7, 19, 23, 59, 0, 0, brasilia),
 	} {

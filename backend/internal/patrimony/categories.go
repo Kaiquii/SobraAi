@@ -41,8 +41,6 @@ func validCategoryName(name string) bool {
 	return utf8.ValidString(name) && !strings.ContainsRune(name, 0) && textValid(name, 80)
 }
 
-// Serialize a user's category and investment writes so rename/delete cannot race
-// with a new association, and legacy text and category_id remain consistent.
 func categoryWrite(c *gin.Context, userID uint, work func(*gorm.DB) error) bool {
 	err := database.DB.WithContext(c.Request.Context()).Transaction(func(tx *gorm.DB) error {
 		var user struct{ ID uint }
@@ -204,7 +202,6 @@ func updateInvestmentCategory(c *gin.Context) {
 		if err = tx.Model(&category).Update("name", name).Error; err != nil {
 			return err
 		}
-		// A single transaction updates the legacy label on every linked investment.
 		return tx.Model(&Investment{}).Where("user_id = ? AND category_id = ?", userID, id).UpdateColumn("category", name).Error
 	}) {
 		return

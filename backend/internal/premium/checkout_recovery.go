@@ -19,7 +19,7 @@ func (mp mercadoPago) recoverCheckout(db *gorm.DB, attempt *billingAttempt, acco
 	}
 	email := attempt.PayerEmail
 	if email == "" {
-		email = accountEmail // Older reservations did not persist the payer email.
+		email = accountEmail
 	}
 	if email == "" {
 		return nil
@@ -28,7 +28,6 @@ func (mp mercadoPago) recoverCheckout(db *gorm.DB, attempt *billingAttempt, acco
 	defer cancel()
 	provider, err := mp.findCheckout(lookupContext, email, attempt.ID)
 	if err != nil {
-		// An unavailable or incomplete search is not evidence of absence.
 		return nil
 	}
 
@@ -43,8 +42,6 @@ func (mp mercadoPago) recoverCheckout(db *gorm.DB, attempt *billingAttempt, acco
 			return nil
 		}
 		if provider == nil {
-			// No link was ever issued for a reservation without a provider ID.
-			// Keep the closed reference so delayed events cannot reattach it.
 			return failCheckout(tx, attempt)
 		}
 		if err := applyProviderSubscription(tx, attempt, *provider); err != nil {

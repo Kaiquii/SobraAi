@@ -39,7 +39,6 @@ func TestIntegrationPremiumAccess(t *testing.T) {
 	if err := migrations.Up(db); err != nil {
 		t.Fatal(err)
 	}
-	// Recreate schema 10 before inserting accounts to exercise the real backfill.
 	exec("DROP TABLE premium_courtesies, premium_subscriptions, premium_billing_invoices, premium_checkout_attempts, premium_google_play_purchases; DELETE FROM schema_migrations WHERE version >= 11")
 	if err := migrations.Validate(db); !errors.Is(err, migrations.ErrPendingMigrations) {
 		t.Fatalf("schema 10 must require an upgrade: %v", err)

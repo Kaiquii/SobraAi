@@ -21,7 +21,6 @@ const modelCatalogFailureTTL = 5 * time.Second
 const legacyJSONAssistantModelID = "dots-studio/dots-3-note-preview:free"
 const preferredAssistantModelID = legacyJSONAssistantModelID
 
-// AssistantModel is a server-approved, currently zero-priced text model.
 type AssistantModel struct {
 	ID               string `json:"id"`
 	Name             string `json:"name"`
@@ -96,8 +95,6 @@ func listFreeAssistantModels(ctx context.Context) ([]AssistantModel, error) {
 	}
 }
 
-// Refreshes are shared and bounded independently of any one caller. A cancelled
-// request stops waiting immediately without cancelling another user's refresh.
 func refreshAssistantModelCatalog(ready chan struct{}) {
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
 	defer cancel()
@@ -173,8 +170,6 @@ func fetchFreeAssistantModels(ctx context.Context) ([]AssistantModel, error) {
 			SupportsTemperature:         slices.Contains(entry.SupportedParameters, "temperature"),
 			SupportsMaxTokens:           slices.Contains(entry.SupportedParameters, "max_tokens"),
 			SupportsMaxCompletionTokens: slices.Contains(entry.SupportedParameters, "max_completion_tokens"),
-			// Missing metadata is unknown, not permission to disable a model's
-			// mandatory reasoning. Routers may omit this object entirely.
 			CanDisableReasoning: slices.Contains(entry.SupportedParameters, "reasoning") &&
 				entry.Reasoning != nil && entry.Reasoning.Mandatory != nil && !*entry.Reasoning.Mandatory,
 			ContextLength: max(entry.ContextLength, 0),
@@ -188,8 +183,6 @@ func fetchFreeAssistantModels(ctx context.Context) ([]AssistantModel, error) {
 		if leftPreferred != rightPreferred {
 			return leftPreferred
 		}
-		// Prefer an enforceable, bounded protocol when the primary is absent.
-		// Keep every free option available for explicit user selection.
 		leftNative, rightNative := nativeAssistantProtocol(models[i]), nativeAssistantProtocol(models[j])
 		if leftNative != rightNative {
 			return leftNative
@@ -217,13 +210,9 @@ func catalogUnavailable() error {
 }
 
 func eligibleFreeModel(entry catalogModel) bool {
-	// Routers can list zero gateway fees while selecting paid underlying models.
-	// The free router is the exception: it only chooses zero-priced models.
 	opaqueRouter := entry.ID == "openrouter/auto" ||
 		(strings.EqualFold(entry.Architecture.Tokenizer, "Router") && entry.ID != "openrouter/free")
 	return !opaqueRouter && entry.ID != "" && len(entry.ID) <= 160 &&
-		// Stealth-program terms prohibit submitting financial information.
-		// Their free price does not make them suitable for this assistant.
 		!strings.HasPrefix(entry.ID, "stealth/") &&
 		strings.TrimSpace(entry.ID) == entry.ID && strings.Contains(entry.ID, "/") &&
 		!strings.ContainsFunc(entry.ID, unicode.IsSpace) && !strings.ContainsFunc(entry.ID, unicode.IsControl) &&

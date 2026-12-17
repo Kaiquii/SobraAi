@@ -22,7 +22,6 @@ class ExpensesLoadNoticesTest {
         assertTrue(notice.message.contains("servidor"))
         assertTrue(notice.message.contains("dados salvos"))
         assertTrue(expensesLoadNotices(state.copy(isCategoriesLoading = true)).single().retrying)
-        // Recovery of one endpoint must leave the other endpoint's failure visible.
         val remaining = expensesLoadNotices(state.copy(categoriesError = null, categoriesNetworkFailure = null)).single()
         assertEquals(ExpensesRetryTarget.Expenses, remaining.target)
     }

@@ -189,7 +189,6 @@ func (mp mercadoPago) startCheckout(db *gorm.DB, userID uint, email string, requ
 				return err
 			}
 			if open.Status != "canceled" {
-				// Commit an updated provider status even when it blocks a new purchase.
 				checkoutBlocked = true
 				return nil
 			}
@@ -221,8 +220,6 @@ func (mp mercadoPago) startCheckout(db *gorm.DB, userID uint, email string, requ
 		if attempt.Status != "creating" {
 			return nil
 		}
-		// Only expose a hosted link after storing its provider ID. Recovery and
-		// webhook writes take this same lock before changing the attempt.
 		var provider providerSubscription
 		creationError = mp.request(tx.Statement.Context, http.MethodPost, "/preapproval", map[string]any{
 			"reason": "SobraAí Premium " + map[string]string{"monthly": "mensal", "yearly": "anual"}[plan.ID],
@@ -251,28 +248,14 @@ func (mp mercadoPago) startCheckout(db *gorm.DB, userID uint, email string, requ
 	return attempt, creationError
 }
 
-// Only replace a checkout after the provider confirms it can no longer charge.
-// A pending local attempt can already be authorized at the provider.
 func (mp mercadoPago) closeUnusedCheckout(tx *gorm.DB, attempt *billingAttempt) error {
 	if attempt.ProviderID == nil || !validProviderID(*attempt.ProviderID) {
 		return errCheckoutCreating
 	}
-	var localInvoice bool
-	if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM premium_billing_invoices WHERE checkout_id = ?)", attempt.ID).Scan(&localInvoice).Error; err != nil {
+	hasInvoice, err := mp.checkoutHasInvoices(tx, attempt)
+	if err != nil {
 		return err
 	}
-	var invoices struct {
-		Paging  *struct{ Total *int }
-		Results []json.RawMessage
-	}
-	query := url.Values{"preapproval_id": {*attempt.ProviderID}, "limit": {"1"}}
-	if err := mp.request(tx.Statement.Context, http.MethodGet, "/authorized_payments/search?"+query.Encode(), nil, &invoices); err != nil {
-		return err
-	}
-	if invoices.Paging == nil || invoices.Paging.Total == nil || *invoices.Paging.Total < 0 || invoices.Results == nil {
-		return errInvalidProviderData
-	}
-	hasInvoice := localInvoice || *invoices.Paging.Total != 0 || len(invoices.Results) != 0
 	var provider providerSubscription
 	if err := mp.request(tx.Statement.Context, http.MethodGet, "/preapproval/"+*attempt.ProviderID, nil, &provider); err != nil {
 		return err
@@ -290,10 +273,42 @@ func (mp mercadoPago) closeUnusedCheckout(tx *gorm.DB, attempt *billingAttempt) 
 	if err := applyProviderSubscription(tx, attempt, provider); err != nil {
 		return err
 	}
-	if attempt.Status != "pending" {
-		return projectSubscription(tx, attempt.UserID)
+	if attempt.Status == "pending" {
+		if err := mp.cancelProviderCheckout(tx, attempt); err != nil {
+			return err
+		}
+	} else if err := projectSubscription(tx, attempt.UserID); err != nil {
+		return err
 	}
-	return mp.cancelProviderCheckout(tx, attempt)
+	if attempt.Status == "canceled" {
+		hasInvoice, err = mp.checkoutHasInvoices(tx, attempt)
+		if err != nil {
+			return err
+		}
+		if hasInvoice {
+			return errBillingConflict
+		}
+	}
+	return nil
+}
+
+func (mp mercadoPago) checkoutHasInvoices(tx *gorm.DB, attempt *billingAttempt) (bool, error) {
+	var localInvoice bool
+	if err := tx.Raw("SELECT EXISTS (SELECT 1 FROM premium_billing_invoices WHERE checkout_id = ?)", attempt.ID).Scan(&localInvoice).Error; err != nil {
+		return false, err
+	}
+	var invoices struct {
+		Paging  *struct{ Total *int }
+		Results []json.RawMessage
+	}
+	query := url.Values{"preapproval_id": {*attempt.ProviderID}, "limit": {"1"}}
+	if err := mp.request(tx.Statement.Context, http.MethodGet, "/authorized_payments/search?"+query.Encode(), nil, &invoices); err != nil {
+		return false, err
+	}
+	if invoices.Paging == nil || invoices.Paging.Total == nil || *invoices.Paging.Total < 0 || invoices.Results == nil {
+		return false, errInvalidProviderData
+	}
+	return localInvoice || *invoices.Paging.Total != 0 || len(invoices.Results) != 0, nil
 }
 
 func (mp mercadoPago) cancelProviderCheckout(tx *gorm.DB, attempt *billingAttempt) error {

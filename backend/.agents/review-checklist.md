@@ -16,6 +16,8 @@
 
 ## Codigo
 
+- [ ] Fontes, testes, scripts e configurações novos ou alterados não contêm comentários explicativos, conforme `../../docs/rules.md`; somente diretivas técnicas necessárias foram preservadas.
+
 - [ ] Mudanças necessárias na API foram implementadas e validadas antes da integração de frontend, conforme as regras comuns do monorepo.
 
 - [ ] A mudanca atende somente ao escopo solicitado.

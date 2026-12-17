@@ -28,13 +28,11 @@ function saveTheme(theme: Theme) {
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   } catch {
-    // O cookie pode estar disponível mesmo com localStorage bloqueado.
   }
   try {
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
     document.cookie = `${THEME_COOKIE_NAME}=${theme}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   } catch {
-    // O tema continua aplicado na página atual.
   }
 }
 
@@ -46,7 +44,6 @@ export const useThemeStore = create<ThemeState>((set) => ({
     try {
       storedTheme = parseTheme(window.localStorage.getItem(THEME_STORAGE_KEY));
     } catch {
-      // Usa a preferência do servidor ou do sistema.
     }
     const theme = storedTheme ?? serverTheme ?? (window.matchMedia(DARK_THEME_QUERY).matches ? "dark" : "light");
     applyTheme(theme);

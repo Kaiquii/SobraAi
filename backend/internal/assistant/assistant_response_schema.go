@@ -7,9 +7,6 @@ import (
 	"sort"
 )
 
-// Native strict endpoints require every declared property. Null represents an
-// unused optional value; only the native response adapter removes those nulls.
-// All financial validation and authorization still belong to the Go executor.
 func assistantResponseSchema(categorySets ...[]string) map[string]any {
 	period := assistantSchemaObject(map[string]any{
 		"year":   map[string]any{"type": "integer", "description": "Ano FINANCEIRO consultado, nao o ano da meta."},
@@ -51,8 +48,6 @@ func assistantResponseSchema(categorySets ...[]string) map[string]any {
 		"provided_fields":    map[string]any{"type": "array", "items": assistantSchemaEnum("string", "description", "category_name", "payment_source", "amount", "month", "year", "day", "type", "installments")},
 	})
 	create["description"] = "PREPARAR RASCUNHO de despesa, inclusive incompleto. Nunca grava nem confirma. Use esta acao ao registrar uma compra mesmo faltando data, tipo ou outros dados: campos ausentes sao null e o servidor pergunta. Nao use general para perguntar campos de uma compra."
-	// The portable strict subset permits nested anyOf, but the root must remain
-	// an object. Distinct intent enums make these closed action shapes exclusive.
 	return assistantSchemaObject(map[string]any{
 		"action": map[string]any{"anyOf": []any{
 			capacity,
@@ -75,8 +70,6 @@ func assistantResponseFormat(categorySets ...[]string) map[string]any {
 	}
 }
 
-// Nil means unknown to legacy/internal callers. A non-nil empty slice is an
-// authenticated empty catalog and allows only the no-category value.
 func assistantCategoryNameSchema(categorySets ...[]string) map[string]any {
 	if len(categorySets) == 0 || categorySets[0] == nil {
 		return map[string]any{"type": "string"}
@@ -121,17 +114,12 @@ func assistantNullableSchema(schema map[string]any) map[string]any {
 	return schema
 }
 
-// Native responses and legacy read queries share optional-control normalization.
-// Required query nulls must never widen scope or erase an expense mask. Legacy
-// expense responses bypass this adapter to preserve their existing field masks.
 func normalizeAssistantSchemaResponse(text string) (string, error) {
 	var object map[string]json.RawMessage
 	if json.Unmarshal([]byte(text), &object) != nil || object == nil {
 		return "", errors.New("invalid structured response")
 	}
 	if raw, wrapped := object["action"]; wrapped {
-		// Flat legacy responses remain readable for existing mocks and replays.
-		// An envelope cannot also carry a second, conflicting root-level action.
 		var action map[string]json.RawMessage
 		if len(object) != 1 || json.Unmarshal(raw, &action) != nil || action == nil {
 			return "", errors.New("invalid structured response")
@@ -141,8 +129,6 @@ func normalizeAssistantSchemaResponse(text string) (string, error) {
 	var intent string
 	_ = json.Unmarshal(object["intent"], &intent)
 	if intent == "financial_query" {
-		// Query values come from the Go read executor. Even a schema-capable
-		// model may fill unused draft/reply fields; none may become financial facts.
 		for field := range object {
 			if field != "intent" && field != "query" {
 				delete(object, field)

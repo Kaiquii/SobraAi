@@ -9,8 +9,6 @@ import (
 	"time"
 )
 
-// Cash capacity is computed from the authenticated snapshot, never category
-// averages or model-generated money. No balance is carried across months.
 func renderSavingsPlan(q financialReadQuery, userID uint, expenseRows []expenses.Expense, incomeRows []incomes.Income, now time.Time) (string, map[string]any, error) {
 	if userID == 0 || now.IsZero() || q.GroupBy != "month" || q.CategoryName != "" || q.PaymentSource != "" {
 		return "", nil, fmt.Errorf("invalid savings scope")

@@ -46,7 +46,7 @@ fun AppUpdateGate() {
         try {
             updateState = appUpdateState(source.installedVersionName, source.installedVersionCode, source.latest())
         } catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
-        catch (_: Exception) { /* Keep the existing non-blocking behavior when version lookup fails. */ }
+        catch (_: Exception) {   }
     }
 
     updateState?.let { state ->

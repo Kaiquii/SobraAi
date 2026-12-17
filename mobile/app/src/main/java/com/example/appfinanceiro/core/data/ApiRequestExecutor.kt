@@ -6,7 +6,6 @@ import retrofit2.HttpException
 import java.io.IOException
 import java.net.SocketTimeoutException
 
-// A propriedade local preserva os smart casts das telas Android sem editá-las.
 class ApiRequestException(statusCode: Int, override val apiMessage: String?) : ApiResponseException(statusCode, apiMessage)
 
 suspend fun <T> executeApiRequest(

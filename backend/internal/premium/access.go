@@ -66,8 +66,6 @@ func LoadAccess(db *gorm.DB, userID uint) (Access, error) {
 		subscription = &record.Subscription
 		if subscription.Provider == mercadoPagoProvider && subscription.PaidUntil != nil &&
 			!record.Now.Before(*subscription.PaidUntil) {
-			// A disjoint approved interval can start after the projection expires
-			// without any new provider event. Reuse the same interval calculation.
 			current, err := billingSubscriptionAt(db, userID, record.Now)
 			if err != nil {
 				return Access{}, err

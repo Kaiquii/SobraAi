@@ -15,8 +15,6 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-// Balance preferences affect the available-balance presentation, never the
-// recorded income, expense or payment-source amounts.
 type BalancePreferences struct {
 	UserID                 uint      `gorm:"primaryKey" json:"-"`
 	ExcludeVAFromAvailable bool      `gorm:"not null;default:false" json:"exclude_va_from_available"`
@@ -26,8 +24,6 @@ type BalancePreferences struct {
 
 func (BalancePreferences) TableName() string { return "user_balance_preferences" }
 
-// A missing preferences row means the original behavior. Reads never create a
-// row, so existing users keep both options disabled without a data backfill.
 func LoadBalancePreferences(ctx context.Context, db *gorm.DB, userID uint) (BalancePreferences, error) {
 	preferences := BalancePreferences{UserID: userID}
 	if db == nil || userID == 0 {
@@ -153,8 +149,6 @@ func updateBalancePreferences(c *gin.Context) {
 		preferences.ExcludeVRFromAvailable = *patch.excludeVR
 		columns = append(columns, "exclude_vr_from_available")
 	}
-	// Only present flags participate in ON CONFLICT. Concurrent updates to
-	// different flags preserve each other, including on the first insert.
 	err = database.DB.WithContext(c.Request.Context()).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "user_id"}},
 		DoUpdates: clause.AssignmentColumns(columns),

@@ -12,9 +12,6 @@ type assistantAutoRouteEntry struct {
 	expiresAt time.Time
 }
 
-// This is short-lived health information observed by the backend, never a user
-// preference or a prediction of remaining provider quota. Account and per-user
-// quota counters live separately and are never changed by model rotation.
 type assistantAutoRoutingState struct {
 	sync.Mutex
 	accounts map[string]assistantAutoRouteEntry
@@ -35,7 +32,6 @@ func (state *assistantAutoRoutingState) preferred(account string, models []Assis
 			return entry.modelID
 		}
 	}
-	// A model no longer in the verified zero-priced catalog cannot be reused.
 	delete(state.accounts, account)
 	return ""
 }
@@ -49,8 +45,6 @@ func (state *assistantAutoRoutingState) remember(account, modelID string, now ti
 	}
 	entry, exists := state.accounts[account]
 	if exists && entry.modelID == modelID {
-		// A fixed expiry permits retrying the normal recommendation after five
-		// minutes, rather than pinning a fallback forever during steady traffic.
 		return
 	}
 	state.accounts[account] = assistantAutoRouteEntry{modelID: modelID, expiresAt: now.Add(assistantAutoRouteTTL)}
@@ -64,8 +58,6 @@ func (state *assistantAutoRoutingState) forget(account, modelID string) {
 	}
 }
 
-// Called under the state mutex. No background polling or provider calls are
-// needed; idle account entries disappear on the next lookup/update.
 func (state *assistantAutoRoutingState) prune(now time.Time) {
 	for account, entry := range state.accounts {
 		if !now.Before(entry.expiresAt) {

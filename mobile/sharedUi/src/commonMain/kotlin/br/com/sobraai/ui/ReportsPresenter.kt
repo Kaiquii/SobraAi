@@ -38,7 +38,6 @@ class ReportsPresenter(source: ReportsDataSource, private val files: FinanceFile
     fun invalidate() { reports.refreshIfLoaded(); commitments.refreshIfLoaded() }
 }
 
-/** Same active-series projection used by the Android commitments screen. */
 internal fun InstallmentCommitmentsResponse.activeCommitments(): InstallmentCommitmentsResponse {
     val base = ano_base * 12 + mes_base - 1
     val purchases = compras.filter { it.ultimo_ano * 12 + it.ultimo_mes - 1 >= base }

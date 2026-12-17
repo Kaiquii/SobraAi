@@ -166,33 +166,93 @@ func googlePlaySubscription(db *gorm.DB, userID uint, now time.Time) (*Subscript
 }
 
 func googlePlayPurchaseOpen(db *gorm.DB, userID uint) (bool, error) {
-	var open bool
-	err := db.Raw(`SELECT EXISTS (SELECT 1 FROM premium_google_play_purchases WHERE user_id = ? AND
+	open, err := googlePlayOpenPurchases(db, userID)
+	return len(open) > 0, err
+}
+
+type openPlayPurchase struct {
+	AccountReference string
+	Plan             string
+	Status           string
+	HasPurchaseToken bool
+}
+
+func googlePlayOpenPurchases(db *gorm.DB, userID uint) ([]openPlayPurchase, error) {
+	var open []openPlayPurchase
+	err := db.Raw(`SELECT account_reference, plan, status, purchase_token IS NOT NULL AS has_purchase_token
+		FROM premium_google_play_purchases WHERE user_id = ? AND
 		((status = 'creating' AND reserved_until > now()) OR status IN ('pending', 'active', 'grace_period', 'paused') OR
-		(status = 'canceled' AND paid_until > now())))`, userID).Scan(&open).Error
+		(status = 'canceled' AND paid_until > now()))`, userID).Scan(&open).Error
 	return open, err
 }
 
-func googlePlayStart(db *gorm.DB, userID uint, plan string) (string, error) {
+func googlePlayStart(db *gorm.DB, userID uint, plan, email string) (string, error) {
 	if plan != "monthly" && plan != "yearly" {
 		return "", errPlayPurchase
 	}
+	mp, configured := billingConfig()
+	var creating billingAttempt
+	lookup := db.Where("user_id = ? AND status = 'creating'", userID).Take(&creating).Error
+	if lookup != nil && !errors.Is(lookup, gorm.ErrRecordNotFound) {
+		return "", lookup
+	}
+	if lookup == nil && configured {
+		if err := mp.recoverCheckout(db, &creating, email); err != nil {
+			return "", err
+		}
+	}
 	key := rand.Text()
+	blocked := false
 	err := db.Transaction(func(tx *gorm.DB) error {
-		allowed, err := CanDeleteAccount(tx, userID)
-		if err != nil {
+		if err := lockBillingUser(tx, userID); err != nil {
 			return err
 		}
 		access, err := LoadAccess(tx, userID)
 		if err != nil {
 			return err
 		}
-		if !allowed || access.HasAccess {
+		if access.HasAccess {
 			return errBillingConflict
+		}
+		open, err := googlePlayOpenPurchases(tx, userID)
+		if err != nil {
+			return err
+		}
+		if len(open) > 0 {
+			if len(open) == 1 && open[0].Status == "creating" && !open[0].HasPurchaseToken && open[0].Plan == plan {
+				key = open[0].AccountReference
+				return nil
+			}
+			return errBillingConflict
+		}
+		var attempt billingAttempt
+		err = tx.Where("user_id = ? AND status IN ?", userID, []string{"creating", "pending", "active", "paused"}).Take(&attempt).Error
+		switch {
+		case errors.Is(err, gorm.ErrRecordNotFound):
+		case err != nil:
+			return err
+		case attempt.Status == "creating":
+			return errCheckoutCreating
+		case attempt.Status != "pending" || !configured:
+			return errBillingConflict
+		default:
+			if err := mp.closeUnusedCheckout(tx, &attempt); err != nil {
+				return err
+			}
+			if attempt.Status != "canceled" {
+				blocked = true
+				return nil
+			}
 		}
 		return tx.Exec(`INSERT INTO premium_google_play_purchases (account_reference, user_id, plan, reserved_until)
 			VALUES (?, ?, ?, now() + interval '30 minutes')`, key, userID, plan).Error
 	})
+	if err != nil {
+		return "", err
+	}
+	if blocked {
+		return "", errBillingConflict
+	}
 	return key, err
 }
 

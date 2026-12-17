@@ -12,8 +12,6 @@ const maxAnalysisReplyReferences = 24
 
 var errAnalysisReference = errors.New("invalid analysis reference")
 
-// References format only authenticated money facts or server-verified results.
-// The rendered reply must still pass the normal financial-number validation.
 func renderAnalysisReferences(reply string, facts map[string]any, calculations []map[string]any) (string, error) {
 	if !strings.Contains(reply, "{{") && !strings.Contains(reply, "}}") {
 		return reply, nil
@@ -21,8 +19,6 @@ func renderAnalysisReferences(reply string, facts map[string]any, calculations [
 	if facts == nil {
 		return "", errAnalysisReference
 	}
-	// Normalize native slices/maps and decoded JSON without interpreting strings
-	// as numbers. The same normalization is used by calculation verification.
 	encoded, err := json.Marshal(map[string]any{"facts": facts, "calculations": calculations})
 	if err != nil {
 		return "", errAnalysisReference

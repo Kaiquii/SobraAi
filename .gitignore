@@ -1,7 +1,5 @@
-# Backups completos dos repositórios e relatório privado da migração
 /.local-migration/
 
-# Credenciais locais preservadas no disco
 .env
 .env.*
 !.env.example
@@ -19,7 +17,6 @@ Local.xcconfig
 *-service-account*.json
 *play-integrity*.json
 
-# Dependências, caches e artefatos locais
 node_modules/
 .next/
 .vercel/
@@ -43,5 +40,4 @@ xcuserdata/
 .DS_Store
 Thumbs.db
 
-# O compose local contém credenciais; usar o modelo sanitizado em novos clones
 /backend/docker-compose.yml

@@ -57,8 +57,6 @@ func queryClarification(reason, reply string) error {
 	return &financialQueryClarification{reason: reason, reply: reply}
 }
 
-// The plan carries scope, never values or SQL. Invalid or unknown fields fail
-// closed instead of silently weakening a category, source or period filter.
 func parseFinancialReadQuery(raw any) (financialReadQuery, error) {
 	var query financialReadQuery
 	encoded, err := json.Marshal(raw)
@@ -90,14 +88,9 @@ func parseFinancialReadQuery(raw any) (financialReadQuery, error) {
 	}
 	query.CategoryName = strings.TrimSpace(query.CategoryName)
 	query.PaymentSource = strings.TrimSpace(query.PaymentSource)
-	// This explicit-period protocol name shares the legacy cash renderer. It
-	// never changes the dates or filters that the financial plan supplied.
 	if query.Operation == periodSavingsOperation {
 		query.Operation = "savings"
 	}
-	// A monthly review of one category is the same authenticated historical
-	// guidance used for its budget reference. Accept this typed synonym instead
-	// of rejecting an otherwise complete plan. Never widen periods or filters.
 	if query.Operation == "review" && query.GroupBy == "month" && query.CategoryName != "" {
 		query.Operation = "budget"
 	}
@@ -133,7 +126,6 @@ func parseFinancialReadQuery(raw any) (financialReadQuery, error) {
 		if query.Position < 1 || query.Position > 24 || (query.Operation != "max" && query.Operation != "min") {
 			return query, fmt.Errorf("invalid ranking position")
 		}
-		// Position denotes one ordinal, never pagination or a top-N count.
 		query.Limit = 1
 	}
 	if query.Operation == "review" && query.GroupBy != "category" {
@@ -245,8 +237,6 @@ func executeFinancialQueryDB(ctx context.Context, db *gorm.DB, userID uint, raw 
 		}
 		var purchaseEntries []expenses.Expense
 		if len(series) > 0 {
-			// Fetch complete registered series, including installments outside the
-			// requested periods. A bounded failure never masquerades as a total.
 			if err := tx.Preload("PaymentSplits").Where("user_id = ? AND series_id IN ?", userID, series).Order("id").Limit(financialQueryExpenseLimit + 1).Find(&purchaseEntries).Error; err != nil {
 				return err
 			}
@@ -461,7 +451,6 @@ func aggregateFinancialReadQuery(query financialReadQuery, userID, categoryID ui
 			}
 			grouped[key] = item
 		}
-		// A stable representative label must not depend on database row order.
 		if query.GroupBy == "purchase" && row.Description < item.Label {
 			item.Label = row.Description
 		}
@@ -529,7 +518,6 @@ func finalizeFinancialReadRows(query financialReadQuery, rows []financialReadRow
 		return []financialReadRow{{Label: label, Amount: amount, Registered: registered, RegisteredCount: registeredCount}}, total, matched
 	}
 	if query.Operation == "max" || query.Operation == "min" {
-		// A missing month's zero is not evidence of the lowest real expenditure.
 		shown = shown[:0]
 		for _, row := range rows {
 			if row.Registered {

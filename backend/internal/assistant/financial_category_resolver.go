@@ -6,8 +6,6 @@ import (
 	"unicode"
 )
 
-// Resolve only within the authenticated catalog. Exact names win; a shortened
-// name such as Uber may match Uber/99 only when it identifies one owned entry.
 func resolveFinancialCategoryName(userID uint, hint string, owned []categories.Category) (uint, string, error) {
 	hint = strings.TrimSpace(hint)
 	if userID == 0 || hint == "" {

@@ -13,8 +13,6 @@ import (
 	"time"
 )
 
-// These fixed, synthetic expectations score an opt-in evaluation only. They
-// never select production actions or replace the financial safety validator.
 type fastEvalCorpus struct {
 	Version    int            `json:"version"`
 	Now        time.Time      `json:"now"`
@@ -171,8 +169,6 @@ var fastEvalMoneyLabel = regexp.MustCompile(`\b(?:renda|receita|entrada|entradas
 var fastEvalCapacityClaim = regexp.MustCompile(`\b(?:guardar|poupar|separar|disponivel|livre)\b[^.!?\n]{0,80}`)
 var fastEvalOtherMoneyLabel = regexp.MustCompile(`\b(?:renda|receita|entradas?|despesas?|gastos?|saidas?)\b`)
 
-// Lexical checks are intentionally confined to evaluation. Production uses
-// structured actions and the same authenticated numerical validator as before.
 func fastEvalAnalysisReason(reply string, expectation fastEvalExpectation, now time.Time) string {
 	text := fastEvalNormalizedText(financialValidationText(reply))
 	if fastEvalKnownMoneyQuestion.MatchString(text) {
@@ -498,8 +494,6 @@ func TestFastEvalScoringRejectsWrongScopeAndMissingPlanningUtility(t *testing.T)
 			}
 		})
 	}
-	// Asking about unregistered expenses is a valid limitation, not a request for
-	// the already supplied totals. Keep this distinct from the captured failure.
 	raw, _ := json.Marshal(map[string]any{"intent": "financial_analysis", "reply": fastEvalVerifiedAnalysisText() + " Há despesas não cadastradas?", "calculations": []any{}})
 	if score := scoreFastEval(corpus.Cases[0], fastEvalParseForTest(t, string(raw)), facts, corpus.Now); !score.Passed {
 		t.Fatalf("honest coverage question confused with asking known expenses: %+v", score)

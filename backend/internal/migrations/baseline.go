@@ -9,7 +9,6 @@ import (
 	"gorm.io/gorm"
 )
 
-// This value is already recorded in production and must never change.
 const baselineRecordedChecksum = "72f1622409cda6a371dbf1de0de5575f6e6cf5d10928ebfec2ec1dd472b41c2a"
 
 var baselineStatements = []string{

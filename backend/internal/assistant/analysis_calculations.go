@@ -8,8 +8,6 @@ import (
 	"strings"
 )
 
-// Calculations can only use numeric paths in the authenticated snapshot. The
-// model supplies the operation, never the result or arbitrary financial inputs.
 func verifiedAnalysisCalculations(facts map[string]any, raw any) ([]map[string]any, error) {
 	if raw == nil {
 		return nil, nil
@@ -108,8 +106,6 @@ func analysisNumberAt(root any, path string) (float64, error) {
 		}
 	}
 	value, ok := node.(float64)
-	// Only money fields and monthly money arrays are valid operands. IDs, years
-	// and counts must never authorize an invented monetary amount.
 	parts := strings.Split(path, "/")
 	field := parts[len(parts)-1]
 	money := field == "amount" || strings.HasPrefix(field, "total_")

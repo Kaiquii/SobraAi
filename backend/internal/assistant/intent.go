@@ -60,8 +60,6 @@ func handleFinancialMessageWithHistory(ctx context.Context, client textGenerator
 	case "general", "app_help":
 		reply := strings.TrimSpace(intent.Reply)
 		if financialMoneyPattern.MatchString(financialValidationText(reply)) {
-			// Classification cannot bypass the same provenance check used for
-			// personalized analysis by labelling financial prose as small talk.
 			return analysisReply(intent)
 		}
 		if reply == "" {
@@ -143,8 +141,6 @@ func interpretFinancialIntent(client textGenerator, userID uint, message string,
 
 func interpretFinancialIntentWithHistory(client textGenerator, userID uint, message string, history []Message, drafts ...map[string]any) (financialIntent, error) {
 	now := assistantNow()
-	// The model receives bounded current facts before its single completion.
-	// Exact queries still execute through the authenticated Go executor.
 	categoryNames, err := categoryNamesForInterpreter(userID)
 	if err != nil {
 		return financialIntent{}, fmt.Errorf("assistant category context unavailable")
@@ -198,8 +194,6 @@ func interpretFinancialIntentWithHistory(client textGenerator, userID uint, mess
 	return normalizeInterpretedIntent(intent), nil
 }
 
-// Production and opt-in semantic evaluations must construct exactly the same
-// request. Tests of a hand-written approximation cannot qualify a release.
 func buildInterpreterRequest(now time.Time, categories []string, history []Message, message string, drafts ...map[string]any) GeminiRequest {
 	categoryText := strings.Join(categories, ", ")
 	if categoryText == "" {
@@ -215,8 +209,6 @@ func buildInterpreterRequest(now time.Time, categories []string, history []Messa
 }
 
 func interpreterContents(history []Message, message string) []GeminiContent {
-	// Demonstrations teach the partial-action protocol using the exact nullable
-	// schema. They are examples, never a user's draft or an authorization.
 	contents := []GeminiContent{
 		{Role: "user", Parts: []GeminiPart{{Text: "EXEMPLO FICTICIO DE PROTOCOLO: registre livro de 23 reais, Salario, categoria Presentes, sem informar data nem tipo"}}},
 		{Role: "model", Parts: []GeminiPart{{Text: `{"action":{"intent":"create_expense","description":"livro","amount":23,"category_name":"Presentes","payment_source":"Salario","day":null,"month":null,"year":null,"type":null,"installments":null,"new_expense":null,"category_suggested":null,"provided_fields":["description","amount","category_name","payment_source"]}}`}}},
@@ -264,8 +256,6 @@ func categoryNamesForInterpreter(userID uint) ([]string, error) {
 func normalizeInterpretedIntent(intent financialIntent) financialIntent {
 	intent.Intent = strings.TrimSpace(intent.Intent)
 	intent.CategoryName = strings.TrimSpace(intent.CategoryName)
-	// A residual category must never silently narrow a monthly/all-category
-	// request. Query scope is explicit; fields do not override the chosen action.
 	return intent
 }
 

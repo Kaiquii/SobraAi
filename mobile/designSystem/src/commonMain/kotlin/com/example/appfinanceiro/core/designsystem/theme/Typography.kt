@@ -8,7 +8,6 @@ import androidx.compose.ui.text.font.FontWeight
 import org.jetbrains.compose.resources.Font
 import br.com.sobraai.designsystem.resources.*
 
-/** Same Android-reference font binaries and Material text metrics on both platforms. */
 @Composable
 internal fun sharedFinanceTypography(): Typography {
     val regular = Font(Res.font.roboto_regular, FontWeight.Normal)

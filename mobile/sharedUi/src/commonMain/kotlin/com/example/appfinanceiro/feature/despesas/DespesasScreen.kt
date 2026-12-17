@@ -293,7 +293,6 @@ fun DespesasScreen(
             )
         }
     ) { paddingValues ->
-        // The header scrolls with the list so large fonts and the keyboard cannot hide the cards.
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().imePadding(),

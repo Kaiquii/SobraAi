@@ -10,10 +10,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.example.appfinanceiro.core.network.isAssistantError
 
-/**
- * Presentation-only support for bold and simple lists; this is not an HTML or Markdown engine.
- * The original message remains untouched, and no links or executable annotations are created.
- */
 fun assistantMessageText(message: AssistantMessage): AnnotatedString {
     if (message.role != "assistant" || isAssistantError(message.errorCode)) {
         return AnnotatedString(message.content)
@@ -41,7 +37,6 @@ fun assistantMessageText(message: AssistantMessage): AnnotatedString {
 
 private data class AssistantBoldRange(val opening: Int, val closing: Int)
 
-/** One linear scan pairs clear, unescaped ** delimiters on a single line. */
 private fun AnnotatedString.Builder.appendAssistantBold(line: String) {
     val ranges = mutableListOf<AssistantBoldRange>()
     var opening = -1
@@ -65,7 +60,6 @@ private fun AnnotatedString.Builder.appendAssistantBold(line: String) {
         val escaped = backslashes % 2 != 0
         backslashes = 0
         if (runLength > 2) {
-            // Unsupported runs must not become hidden formatting markers inside another pair.
             opening = -1
             continue
         }
@@ -111,7 +105,6 @@ private fun isSimpleAssistantListItem(line: String): Boolean {
     if (markerEnd >= line.length || !line[markerEnd].isWhitespace()) return false
     val body = line.substring(markerEnd).trimStart().removePrefix("**")
     if (body.isBlank()) return false
-    // A minus before an amount belongs to the value, not to a list. Keep every marker visible.
     if (line[start] == '-' && (body.first() in '0'..'9' || body.startsWith("R$", true))) return false
     return true
 }

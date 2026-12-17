@@ -4,7 +4,6 @@ const AUTH_TOKEN_MAX_AGE = 60 * 60 * 24 * 30;
 
 let sessionEpoch = 0;
 
-// In-memory identity for one login; never persisted or sent to the server.
 export function getBrowserAuthSessionEpoch() {
   return sessionEpoch;
 }

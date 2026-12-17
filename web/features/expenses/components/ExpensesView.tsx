@@ -495,7 +495,6 @@ export function ExpensesView() {
   );
 
   useEffect(() => {
-    // Keep the month's categories available when status filters change locally.
     void loadInitialData(month, year);
   }, [loadInitialData, month, year]);
 

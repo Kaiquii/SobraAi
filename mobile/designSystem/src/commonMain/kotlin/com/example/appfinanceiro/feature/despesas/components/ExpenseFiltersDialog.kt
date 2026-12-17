@@ -56,7 +56,6 @@ fun ExpenseFiltersDialog(
     onApply: (Int?, String?, String?) -> Unit,
     categoryOptions: Map<Int, String> = categories
 ) {
-    // Dismissal removes this draft; only Apply publishes it to the screen.
     var draftCategory by rememberSaveable { mutableStateOf(categoryId) }
     var draftSource by rememberSaveable { mutableStateOf(paymentSource) }
     var draftStatus by rememberSaveable { mutableStateOf(paymentStatus) }

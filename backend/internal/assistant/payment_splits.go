@@ -29,7 +29,6 @@ func filterExpensesByPaymentSource(items []expenses.Expense, source string) []ex
 		if amount == 0 {
 			continue
 		}
-		// The assistant is answering a question scoped to this payment source.
 		expense.Amount = amount
 		filtered = append(filtered, expense)
 	}

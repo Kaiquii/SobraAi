@@ -20,14 +20,12 @@ export function applyBrowserTheme(theme: Theme) {
   document.documentElement.style.colorScheme = theme;
   for (const [name, content] of [["theme-color", color], ["color-scheme", theme]]) {
     document.querySelectorAll(`meta[name="${name}"]`).forEach((meta) => {
-      // Avoid a MutationObserver loop and let the app's chosen theme override OS media queries.
       if (meta.getAttribute("content") !== content) meta.setAttribute("content", content);
       if (meta.hasAttribute("media")) meta.removeAttribute("media");
     });
   }
 }
 
-// Runs before hydration; uses the same storage key, fallback and colors as the store.
 export const THEME_BOOTSTRAP_SCRIPT = `
   (function () {
     var theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";

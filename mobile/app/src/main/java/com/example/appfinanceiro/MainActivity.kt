@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** Android host: native services and system lifecycle only. All application screens are common. */
 class MainActivity : FragmentActivity() {
     private lateinit var controller: AppController
     private lateinit var native: AndroidNativeFeatures
@@ -54,7 +53,6 @@ class MainActivity : FragmentActivity() {
                     } catch (canceled: CancellationException) {
                         throw canceled
                     } catch (_: Exception) {
-                        // A foreground retry and provider notifications can recover the purchase.
                     }
                 }
             }

@@ -2,7 +2,6 @@ package migrations
 
 import "gorm.io/gorm"
 
-// Category ownership is NULL for the shared, immutable built-in catalog.
 const investmentCategoriesSQL = `
 CREATE TABLE investment_categories (
  id BIGSERIAL PRIMARY KEY,

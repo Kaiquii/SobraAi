@@ -46,7 +46,6 @@ function AssistantEntry({ isOpen, setOpen }: { isOpen: boolean; setOpen: (open: 
 
   useEffect(() => {
     if (!openFromCheckout) return;
-    // Consume the return marker before the dialog adds its own history entry.
     const url = new URL(window.location.href);
     url.searchParams.delete("assistente");
     window.history.replaceState(null, "", url);

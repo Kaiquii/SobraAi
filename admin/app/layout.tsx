@@ -49,7 +49,6 @@ export default async function RootLayout({
     >
       <head>
         <meta name="color-scheme" content="light dark" />
-        {/* Executar durante a leitura do HTML, antes da montagem da página. */}
         <script
           id="sobra-ai-admin-theme-bootstrap"
           dangerouslySetInnerHTML={{ __html: themeBootstrapScript }}

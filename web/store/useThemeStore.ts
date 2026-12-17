@@ -20,7 +20,6 @@ type ThemeState = {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      // O snapshot inicial deve ser idêntico no servidor e na hidratação.
       theme: "light",
       initializeTheme: () => {
         const theme = getInitialTheme();
@@ -47,10 +46,10 @@ export const useThemeStore = create<ThemeState>()(
           try { return window.localStorage.getItem(name); } catch { return null; }
         },
         setItem: (name, value) => {
-          try { window.localStorage.setItem(name, value); } catch { /* O tema continua funcionando sem storage. */ }
+          try { window.localStorage.setItem(name, value); } catch {}
         },
         removeItem: (name) => {
-          try { window.localStorage.removeItem(name); } catch { /* Storage pode estar bloqueado. */ }
+          try { window.localStorage.removeItem(name); } catch {}
         },
       })),
     },

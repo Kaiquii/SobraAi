@@ -7,7 +7,6 @@ export function PwaRegistrar() {
     if (!("serviceWorker" in navigator)) return;
 
     if (process.env.NODE_ENV !== "production") {
-      // Um worker de produção antigo não pode interceptar os assets do HMR.
       void navigator.serviceWorker.getRegistrations()
         .then((registrations) => Promise.all(registrations
           .filter((registration) => registration.scope === new URL("/", window.location.href).href)

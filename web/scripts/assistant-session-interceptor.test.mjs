@@ -76,7 +76,6 @@ function fixture() {
   };
   login();
   Providers({ children: "test" });
-  // The other effects manage browser theme/PWA; execute only the real API effect.
   const cleanup = effects.at(-1)();
   const captured = [];
   api.apiClient.defaults.adapter = async (config) => {

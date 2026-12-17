@@ -29,13 +29,10 @@ import com.example.appfinanceiro.feature.relatorios.utils.formatCurrency
 
 data class CategoryDonutSlice(val colorIndex: Int, val startAngle: Float, val sweepAngle: Float)
 
-/** Geometry only: keep the API amounts/percentages unchanged in the legend. */
 fun categoryDonutSlices(orderedCategories: List<CategoryReportResponse>): List<CategoryDonutSlice> {
-    // A pie cannot represent negative adjustments or non-finite values honestly.
     if (orderedCategories.any { !it.total_amount.isFinite() || it.total_amount < 0.0 }) return emptyList()
     val maximum = orderedCategories.maxOfOrNull { it.total_amount } ?: return emptyList()
     if (maximum <= 0.0) return emptyList()
-    // Scaling first avoids overflowing a sum of otherwise finite amounts.
     val sum = orderedCategories.sumOf { it.total_amount / maximum }
     var angle = -90.0
     return orderedCategories.mapIndexedNotNull { index, category ->
@@ -45,7 +42,6 @@ fun categoryDonutSlices(orderedCategories: List<CategoryReportResponse>): List<C
     }
 }
 
-/** Resolve a touch against the painted ring, excluding the hole and outer padding. */
 fun categoryDonutHitTest(slices: List<CategoryDonutSlice>, x: Float, y: Float, diameter: Float): Int? {
     if (!diameter.isFinite() || diameter <= 0f || !x.isFinite() || !y.isFinite()) return null
     val dx = x - diameter / 2f

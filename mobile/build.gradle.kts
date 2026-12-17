@@ -1,4 +1,3 @@
-// Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
     alias(libs.plugins.compose.multiplatform) apply false
     alias(libs.plugins.android.application) apply false
@@ -88,7 +87,6 @@ val harnessArm64Host = providers.systemProperty("os.arch").get().lowercase() in 
 tasks.register("harnessIos") {
     group = "verification"
     description = "On macOS, verifies KMP and links debug Apple frameworks; does not run a simulator or build Swift."
-    // Do not depend on disabled Native tasks on other hosts: the explicit Apple check must fail there.
     if (harnessMacHost) {
         dependsOn("harnessVerify")
         listOf(":shared", ":sharedUi").forEach { module ->

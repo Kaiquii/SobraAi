@@ -99,7 +99,6 @@ func TestAssistantCatalogReturnsAllFreeChatModelsWithoutWhitelistOrCapabilityGat
 		opaqueRouter["architecture"].(map[string]any)["tokenizer"] = "Router"
 		_ = json.NewEncoder(w).Encode(map[string]any{"data": []any{paid, safety, freeRouter, direct, music, alpha, recommended, rerank, opaqueRouter, fee, alpha}})
 	})
-	// The old environment whitelist must no longer hide available free models.
 	t.Setenv("OPENROUTER_MODELS", "vendor/alpha:free")
 	models, err := listFreeAssistantModels(context.Background())
 	if err != nil {

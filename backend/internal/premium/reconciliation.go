@@ -69,7 +69,6 @@ func (mp mercadoPago) reconcileInvoice(db *gorm.DB, id int64) error {
 		return errInvalidProviderData
 	}
 	if invoice.Payment.ID == 0 {
-		// An invoice can be scheduled before the provider creates its payment.
 		return mp.reconcileSubscription(db, invoice.SubscriptionID, nil, nil)
 	}
 	return mp.reconcileInvoicePayment(db, invoice)
@@ -88,9 +87,6 @@ func (mp mercadoPago) reconcileInvoicePayment(db *gorm.DB, invoice providerInvoi
 }
 
 func (mp mercadoPago) reconcilePayment(db *gorm.DB, id int64) error {
-	// Refunds and chargebacks arrive as updates to the payment. Re-read the
-	// linked invoice, but also track an invoice already stored locally in case
-	// the provider search index hasn't caught up with the payment update yet.
 	var known billingInvoice
 	err := db.Take(&known, "payment_id = ?", id).Error
 	if err == nil {
@@ -162,8 +158,6 @@ func applicablePeriod(periods []paidPeriod, now time.Time) *paidPeriod {
 			}
 		}
 		if current.Start.After(now) {
-			// Keep an already confirmed future cycle with its start boundary.
-			// An expired interval would otherwise hide it until another event arrives.
 			best = &current
 			break
 		}

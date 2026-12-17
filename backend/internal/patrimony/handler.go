@@ -68,7 +68,6 @@ func badRequest(c *gin.Context) {
 	c.JSON(http.StatusBadRequest, gin.H{"error": "Dados invalidos: informe os campos permitidos e um valor entre 0 e 9999999999.99 com ate duas casas decimais"})
 }
 
-// Parse the JSON number exactly, avoiding binary rounding of currency input.
 type amountNumber string
 
 func (n *amountNumber) UnmarshalJSON(raw []byte) error {
@@ -114,8 +113,6 @@ func getPatrimony(c *gin.Context) {
 	c.JSON(http.StatusOK, data)
 }
 
-// ReadSnapshot is shared by the API and the assistant; balances remain manual
-// and separate from monthly income/expenses. All reads use the authenticated ID.
 func ReadSnapshot(ctx context.Context, db *gorm.DB, userID uint) (map[string]any, error) {
 	var fgts FGTSBalance
 	items := []Investment{}
@@ -135,7 +132,6 @@ func ReadSnapshot(ctx context.Context, db *gorm.DB, userID uint) (map[string]any
 	data := make([]investmentResponse, 0, len(items))
 	var total int64
 	for _, item := range items {
-		// Keep the JSON monetary totals within the exact integer range of float64.
 		if item.AmountCents > (1<<53)-1-total-fgts.AmountCents {
 			return nil, errors.New("patrimony total exceeds exact monetary range")
 		}
@@ -232,7 +228,6 @@ func updateInvestment(c *gin.Context) {
 	if !ok {
 		return
 	}
-	// Reject explicit nulls as well as unknown fields, rather than silently ignoring them.
 	var fields map[string]json.RawMessage
 	if !decode(c, &fields) {
 		return

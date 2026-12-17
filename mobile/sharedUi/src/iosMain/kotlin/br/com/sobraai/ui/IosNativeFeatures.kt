@@ -17,7 +17,6 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.min
 
-/** All delegates and native resources live as long as their cancellable operation. */
 internal class IosNativeFeatures : NativeFeatures {
     var host: UIViewController? = null
     private var cancelCurrent: (() -> Unit)? = null
@@ -65,7 +64,6 @@ internal class IosNativeFeatures : NativeFeatures {
                         require(size.first > 0 && size.second > 0) { "Imagem inválida." }
                         val scale = min(1.0, 2048.0 / maxOf(size.first, size.second))
                         val target = CGSizeMake(size.first * scale, size.second * scale)
-                        // Drawing applies EXIF orientation before uploading a bounded JPEG.
                         UIGraphicsBeginImageContextWithOptions(target, true, 1.0)
                         val normalized = try {
                             original.drawInRect(CGRectMake(0.0, 0.0, size.first * scale, size.second * scale))
@@ -77,7 +75,6 @@ internal class IosNativeFeatures : NativeFeatures {
                 }
             }
             picker.delegate = delegate
-            // Capture the delegate strongly; UIKit keeps only a weak reference.
             cancelCurrent = { delegate.hash; finish() }
             continuation.invokeOnCancellation { dispatch_async(dispatch_get_main_queue()) { delegate.hash; finish() } }
             presenter().presentViewController(picker, true, null)

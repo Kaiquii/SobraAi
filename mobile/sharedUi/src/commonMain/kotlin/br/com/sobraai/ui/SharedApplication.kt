@@ -33,7 +33,6 @@ import com.example.appfinanceiro.feature.perfil.components.*
 import com.example.appfinanceiro.feature.relatorios.*
 import com.example.appfinanceiro.feature.assistant.AssistantScreen
 
-/** The only application UI entry point, called by both platform hosts. */
 @Composable
 fun SobraAiApp(services: UiServices) {
     val controller = services.controller
@@ -43,7 +42,6 @@ fun SobraAiApp(services: UiServices) {
     val reportBottomBarHeight = remember { { height: Int -> bottomBarHeightPx = height } }
     LaunchedEffect(controller, state.route) {
         if (state.route == AppRoute.Locked) {
-            // A frame gets to draw the login before the native prompt covers it.
             withFrameNanos { }
             withFrameNanos { }
             controller.onLockedScreenReady()

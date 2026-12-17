@@ -59,7 +59,6 @@ export function jsonNumberToken(value: unknown): string {
   return value.decimalToken;
 }
 
-/** Tag number tokens before JSON.parse, retaining their exact spelling and type. */
 export function parseExactJson(text: string): unknown {
   return JSON.parse(
     text.replace(/"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g, (token) =>

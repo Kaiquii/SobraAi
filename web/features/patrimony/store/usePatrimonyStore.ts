@@ -267,7 +267,6 @@ export const usePatrimonyStore = create<State>((set, get) => {
   };
 });
 
-// Financial state and pending results belong exclusively to the current session.
 useAuthStore.subscribe((state, previous) => {
   if (!state.isAuthenticated || state.user?.email !== previous.user?.email)
     usePatrimonyStore.getState().reset();

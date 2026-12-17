@@ -2,7 +2,6 @@ package br.com.sobraai.ui.runtime
 
 import kotlin.time.Clock
 
-// Native date parsing/time zones are adapters; the forms and their decisions are shared.
 data class Locale(val language: String, val country: String = "") {
     companion object {
         val ROOT = Locale("en", "US")

@@ -148,8 +148,6 @@ func TestOnlyModelResumesAfterProviderPauseExpires(t *testing.T) {
 	if _, err := paused.generateText(GeminiRequest{}); err == nil || posts.Load() != 1 {
 		t.Fatalf("pause sent another completion: posts=%d err=%v", posts.Load(), err)
 	}
-	// Move only the test's model timer; do not wait, reset user/account quotas,
-	// or bypass a live provider's instruction.
 	openRouterCooldowns.Lock()
 	openRouterCooldowns.until[key] = time.Now().Add(-time.Second)
 	openRouterCooldowns.Unlock()

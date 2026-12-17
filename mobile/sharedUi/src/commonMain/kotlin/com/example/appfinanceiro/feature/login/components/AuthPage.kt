@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.appfinanceiro.core.designsystem.theme.PrimaryBlue
 
-/** Shared authentication shell. Routes, credentials and requests belong to its consumers. */
 @Composable
 fun AuthPage(
     onBack: (() -> Unit)? = null,

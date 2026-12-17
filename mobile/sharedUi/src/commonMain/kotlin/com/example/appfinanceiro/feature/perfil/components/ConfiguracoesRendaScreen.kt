@@ -96,7 +96,6 @@ fun ConfiguracoesRendaScreen(
     }
     val preferencesState by preferencesModel.state.collectAsState()
     var showBalanceHelp by remember { mutableStateOf(false) }
-    // Collect the real session emissions; a Compose initial null is not a logout.
     LaunchedEffect(context.session, preferencesModel) {
         context.session.token.collect { preferencesModel.load(it) }
     }
