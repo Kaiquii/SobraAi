@@ -7,6 +7,19 @@ struct FinanceSourceValue: Codable {
     let negative: Bool
 }
 
+struct FinanceCategoryValue: Codable, Identifiable {
+    let id: Int
+    let name: String
+    let amount: String
+    let negative: Bool
+}
+
+struct FinanceCategories: Codable {
+    let status: String
+    let updatedAt: Int64
+    let items: [FinanceCategoryValue]
+}
+
 struct FinanceSnapshot: Codable {
     let version: Int
     let status: String
@@ -19,10 +32,11 @@ struct FinanceSnapshot: Codable {
     let expense: String
     let excludedBenefits: String
     let sources: [FinanceSourceValue]
+    let categoryData: FinanceCategories?
 
     static let empty = FinanceSnapshot(version: 1, status: "signed_out", month: 0, year: 0,
         updatedAt: 0, available: "", availableNegative: false, income: "", expense: "",
-        excludedBenefits: "", sources: [])
+        excludedBenefits: "", sources: [], categoryData: nil)
 
     func isCurrent(at date: Date) -> Bool {
         let parts = Calendar.current.dateComponents([.month, .year], from: date)
@@ -33,20 +47,23 @@ struct FinanceSnapshot: Codable {
         isCurrent(at: date) && ["ready", "stale"].contains(status)
     }
 
-    func statusText(at date: Date, showValues: Bool) -> String {
-        if status == "signed_out" { return "Entre no SobraAí para visualizar" }
-        if status == "hidden" { return "Valores ocultos no aplicativo" }
-        if !hasValues(at: date) { return "Abra o SobraAí para atualizar" }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "pt_BR")
-        formatter.dateFormat = "dd/MM HH:mm"
-        let updated = Date(timeIntervalSince1970: Double(updatedAt) / 1000)
-        let time = formatter.string(from: updated)
-        if !showValues { return "Valores ocultos · \(time)" }
-        if status == "stale" || date.timeIntervalSince(updated) > 3600 {
-            return "Dados de \(time) · abra para atualizar"
+    func statusText(at date: Date, showValues: Bool, categories: Bool = false) -> String {
+        if status == "signed_out" { return "Entre no SobraAí" }
+        if status == "hidden" { return "Valores ocultos no app" }
+        if categories {
+            guard isCurrent(at: date), let data = categoryData else { return "Abra para atualizar" }
+            if data.status == "premium_required" { return "Disponível no Premium" }
+            if data.status == "checking" { return "Conferindo acesso…" }
+            if !["ready", "stale"].contains(data.status) { return "Abra para atualizar" }
+            if !showValues { return "" }
+            if data.status == "stale" || date.timeIntervalSince1970 - Double(data.updatedAt) / 1000 > 3600 { return "Dados antigos · abra o app" }
+            if data.items.isEmpty { return "Sem gastos neste mês" }
+            return ""
         }
-        return "Atualizado em \(time)"
+        if !hasValues(at: date) { return "Abra para atualizar" }
+        if !showValues { return "" }
+        if status == "stale" || date.timeIntervalSince1970 - Double(updatedAt) / 1000 > 3600 { return "Dados antigos · abra o app" }
+        return ""
     }
 }
 

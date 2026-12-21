@@ -1,7 +1,6 @@
 package com.example.appfinanceiro.widgets
 
 import android.app.Activity
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -17,19 +16,12 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.RemoteViews
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import br.com.sobraai.app.R
-import com.example.appfinanceiro.MainActivity
 import com.example.appfinanceiro.core.widgets.FinanceWidgetSnapshot
 import com.example.appfinanceiro.core.widgets.FinanceWidgetSource
 import com.example.appfinanceiro.core.widgets.FinanceWidgetStore
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 
 class AndroidFinanceWidgetStore(context: Context) : FinanceWidgetStore {
     private val app = context.applicationContext
@@ -58,7 +50,8 @@ class AndroidFinanceWidgetStore(context: Context) : FinanceWidgetStore {
     companion object {
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
-            listOf(RemainingSourceWidget::class.java, FinancialSummaryWidget::class.java).forEach { provider ->
+            listOf(RemainingSourceWidget::class.java, FinancialSummaryWidget::class.java,
+                MonthlyBalancesWidget::class.java, CategoryExpensesWidget::class.java).forEach { provider ->
                 manager.getAppWidgetIds(ComponentName(context, provider)).forEach { renderFinanceWidget(context, manager, it) }
             }
         }
@@ -83,55 +76,10 @@ open class FinanceWidgetProvider : AppWidgetProvider() {
 
 class RemainingSourceWidget : FinanceWidgetProvider()
 class FinancialSummaryWidget : FinanceWidgetProvider()
+class MonthlyBalancesWidget : FinanceWidgetProvider()
+class CategoryExpensesWidget : FinanceWidgetProvider()
 
-private fun widgetPreferences(context: Context) = context.getSharedPreferences("finance_widget_options", Context.MODE_PRIVATE)
-
-internal fun renderFinanceWidget(context: Context, manager: AppWidgetManager, id: Int) {
-    val info = manager.getAppWidgetInfo(id) ?: return
-    val summary = info.provider.className == FinancialSummaryWidget::class.java.name
-    val snapshot = AndroidFinanceWidgetStore(context).read()
-    val preferences = widgetPreferences(context)
-    val source = FinanceWidgetSource.entries.firstOrNull { it.id == preferences.getString("source_$id", "salary") }
-        ?: FinanceWidgetSource.Salary
-    val calendar = Calendar.getInstance()
-    val currentPeriod = snapshot.belongsTo(calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.YEAR))
-    val hasData = currentPeriod && snapshot.status in listOf("ready", "stale")
-    val visible = hasData && preferences.getBoolean("visible_$id", false)
-    val unavailable = if (hasData || snapshot.status == "hidden") "••••" else "—"
-    val views = RemoteViews(context.packageName, if (summary) R.layout.widget_financial_summary else R.layout.widget_remaining_source)
-    val title = if (summary) "Resumo financeiro" else "Restante · ${source.label}"
-    views.setTextViewText(R.id.widget_title, title)
-    val value = if (summary) snapshot.available else snapshot.sources.firstOrNull { it.id == source.id }?.remaining
-    views.setTextViewText(R.id.widget_value, if (visible) value ?: "—" else unavailable)
-    val negative = if (summary) snapshot.availableNegative else snapshot.sources.firstOrNull { it.id == source.id }?.negative == true
-    views.setTextColor(R.id.widget_value, context.getColor(if (visible && negative) R.color.widget_negative else R.color.widget_accent))
-    val month = if (currentPeriod) "%02d/%04d".format(snapshot.month, snapshot.year) else "Mês atual"
-    views.setTextViewText(R.id.widget_period, month)
-    val time = if (snapshot.updatedAt > 0) SimpleDateFormat("dd/MM HH:mm", Locale.forLanguageTag("pt-BR")).format(Date(snapshot.updatedAt)) else ""
-    val stale = snapshot.status == "stale" || System.currentTimeMillis() - snapshot.updatedAt > 3_600_000
-    val status = when {
-        snapshot.status == "signed_out" -> "Entre no SobraAí para visualizar"
-        snapshot.status == "hidden" -> "Valores ocultos no aplicativo"
-        !hasData -> "Abra o SobraAí para atualizar"
-        !preferences.getBoolean("visible_$id", false) -> "Valores ocultos · $time"
-        stale -> "Dados de $time · abra para atualizar"
-        else -> "Atualizado em $time"
-    }
-    views.setTextViewText(R.id.widget_status, status)
-    if (summary) {
-        views.setTextViewText(R.id.widget_totals, if (visible) "Recebido ${snapshot.income} · Gasto ${snapshot.expense}" else "Recebido $unavailable · Gasto $unavailable")
-        val text = FinanceWidgetSource.entries.joinToString("\n") { item ->
-            val amount = if (visible) snapshot.sources.firstOrNull { it.id == item.id }?.remaining ?: "—" else unavailable
-            "${item.label}: $amount"
-        }
-        views.setTextViewText(R.id.widget_sources, text)
-        views.setTextViewText(R.id.widget_benefits, if (visible) snapshot.excludedBenefits else "")
-        views.setViewVisibility(R.id.widget_benefits, if (visible && snapshot.excludedBenefits.isNotEmpty()) View.VISIBLE else View.GONE)
-    }
-    val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-    views.setOnClickPendingIntent(R.id.widget_content, PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
-    manager.updateAppWidget(id, views)
-}
+internal fun widgetPreferences(context: Context) = context.getSharedPreferences("finance_widget_options", Context.MODE_PRIVATE)
 
 class FinanceWidgetConfigurationActivity : Activity() {
     private lateinit var sourceChoices: RadioGroup
@@ -153,16 +101,24 @@ class FinanceWidgetConfigurationActivity : Activity() {
         val manager = AppWidgetManager.getInstance(this)
         val info = manager.getAppWidgetInfo(id)
         if (id == AppWidgetManager.INVALID_APPWIDGET_ID || info == null) { finish(); return }
-        val summary = info.provider.className == FinancialSummaryWidget::class.java.name
+        val sourceConfiguration = info.provider.className == RemainingSourceWidget::class.java.name
+        val title = when (info.provider.className) {
+            RemainingSourceWidget::class.java.name -> "Restante por fonte"
+            MonthlyBalancesWidget::class.java.name -> "Restante do mês"
+            CategoryExpensesWidget::class.java.name -> "Categorias"
+            FinancialSummaryWidget::class.java.name -> "Resumo financeiro"
+            else -> { finish(); return }
+        }
+        if (info.provider.packageName != packageName) { finish(); return }
         val preferences = widgetPreferences(this)
         val padding = (24 * resources.displayMetrics.density).toInt()
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(padding, padding, padding, padding) }
-        content.addView(TextView(this).apply { text = if (summary) "Resumo financeiro" else "Restante por fonte"; textSize = 24f })
+        content.addView(TextView(this).apply { text = title; textSize = 24f })
         content.addView(TextView(this).apply { text = "Dados do mês atual. Toque no widget para abrir e atualizar o SobraAí."; textSize = 16f })
         val choices = RadioGroup(this)
         sourceChoices = choices
         val restoredSource = savedInstanceState?.getString("widget_source") ?: preferences.getString("source_$id", "salary")
-        if (!summary) FinanceWidgetSource.entries.forEach { source ->
+        if (sourceConfiguration) FinanceWidgetSource.entries.forEach { source ->
             choices.addView(RadioButton(this).apply {
                 this.id = View.generateViewId()
                 tag = source.id

@@ -15,7 +15,7 @@ $taskApkSource = Join-Path $taskMobileRoot 'app/build/outputs/apk/debug/app-debu
 if (-not (Test-Path -LiteralPath $taskApkSource -PathType Leaf)) { throw 'APK debug ausente. Execute o harness primeiro.' }
 $taskOutput = Join-Path $taskMobileRoot '.artifacts/widgets-test'
 [IO.Directory]::CreateDirectory($taskOutput) | Out-Null
-$taskApkOutput = Join-Path $taskOutput 'SobraAi-widgets-teste.apk'
+$taskApkOutput = Join-Path $taskOutput 'SobraAi-widgets-novo-visual.apk'
 Copy-Item -LiteralPath $taskApkSource -Destination $taskApkOutput -Force
 
 $taskSourcePaths = @(& git -C $taskRepositoryRoot ls-files --cached --others --exclude-standard -- mobile)

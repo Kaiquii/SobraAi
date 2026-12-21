@@ -25,7 +25,7 @@ Multiplatform**. A referência visual é o Android anterior à migração. Leia
 | Domínio e API | `shared/src/commonMain/kotlin/com/example/appfinanceiro/` | DTOs, JSON, Ktor, contratos, repositórios, regras e sessão comuns |
 | Sessão Android | `shared/src/androidMain/` | `SessionManager`, DataStore `user_session` e chaves existentes |
 | Sessão Apple | `shared/src/iosMain/` | `IosSessionStore`, Keychain e preferências Apple |
-| Widgets da tela inicial | `shared/.../core/widgets/`, `sharedUi/.../FinanceWidgetEffects.kt`, `app/.../widgets/`, `iosApp/Widgets/` | Restante por fonte e resumo financeiro; snapshot comum, configuração nativa e privacidade. [Contrato, atualização e validação](widgets.md) |
+| Widgets da tela inicial | `shared/.../core/widgets/`, `sharedUi/.../FinanceWidgetEffects.kt`, `app/.../widgets/`, `iosApp/Widgets/` | Restante do mês, categorias Premium, resumo financeiro e fonte individual; snapshot comum, acesso, configuração nativa e privacidade. [Contrato e referência visual](widgets.md) |
 | Preparação de teste dos widgets | `scripts/prepare-widget-tests.ps1`, `iosApp/check-widgets.sh` | APK debug e ZIP de fontes para Mac; verificação Swift/build iOS sem iniciar simulador. [Instalação nos aparelhos](testar-widgets.md) |
 | Proteções Android | `app/src/main/java/com/example/appfinanceiro/core/security/`, `platform/AndroidAppUpdates.kt` | Play Integrity, consulta de versão e abertura da loja; não transferir contratos de loja para iOS |
 | Atualização e tema comuns | `sharedUi/src/commonMain/kotlin/com/example/appfinanceiro/core/update/`, `core/designsystem/theme/` | Mesma decisão e diálogo de atualização, mesmo tema; janela do sistema em adaptadores `androidMain`/`iosMain` |

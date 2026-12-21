@@ -309,6 +309,9 @@ observações”, sem ler o conteúdo; visualizar mantém as observações nos d
 ## Critério de entrega
 
 Widgets de tela inicial têm regressões de dados/sessão em `FinanceWidgetsTest`.
+Incluem os cinco saldos, top 3 de categorias, falhas independentes e restrição
+Premium sem conservar nomes/valores de outra sessão. A ausência de horário no
+estado normal não autoriza apresentar cache antigo como dados em tempo real.
 O harness Android/KMP não compila a extensão SwiftUI `SobraAiWidgets`; validar
 também o scheme SobraAi no Mac, assinatura/App Groups e widgets nos aparelhos,
 conforme [widgets.md](widgets.md). A exceção nativa não autoriza telas financeiras

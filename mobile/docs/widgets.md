@@ -1,6 +1,9 @@
 # Widgets na tela inicial
 
-Restante por fonte e Resumo financeiro são widgets do sistema, fora da aplicação.
+Restante do mês, Categorias, Resumo financeiro e Restante por fonte são widgets
+do sistema, fora da aplicação. O desenho aprovado está na
+[referência visual](images/widgets-layout.png), com dados fictícios; tamanhos e
+áreas úteis se adaptam às famílias nativas de cada sistema.
 Não acrescentam cards, telas financeiras ou funcionalidades de orçamento ao app.
 
 APK de teste, fontes para Mac e roteiro de instalação estão no
@@ -10,11 +13,13 @@ tipos Swift e compilar para um destino genérico de simulador, sem iniciá-lo.
 
 ## Dados e atualização
 
-O contrato de `GET /api/summary` e as regras financeiras existentes são preservados.
+Os contratos de `GET /api/summary` e `GET /api/reports/categories` e as regras
+financeiras existentes são preservados. Nenhuma mudança na API é necessária.
 O mês é sempre o atual do aparelho, independentemente do mês selecionado no app.
-Restante por fonte oferece Salário, Adiantamento, Renda extra, VA e VR. O resumo
-mostra o disponível geral e os restantes; os tamanhos maiores incluem recebido e
-gasto. `total_geral_disponivel` vem diretamente da API: exclusões de VA/VR não são
+Restante do mês mostra Salário e Adiantamento em destaque, com Renda extra, VA e
+VR na faixa inferior. Restante por fonte preserva a consulta de uma fonte isolada.
+Resumo financeiro usa o degradê azul/índigo e mostra disponível, recebido e gasto.
+`total_geral_disponivel` vem diretamente da API: exclusões de VA/VR não são
 recalculadas. Valores negativos são preservados e destacados.
 
 `shared/.../core/widgets/FinanceWidgets.kt` prepara um snapshot versionado com
@@ -24,6 +29,20 @@ respostas atrasadas e resultados de sessões anteriores não são publicados.
 Uma expiração recebida por uma consulta cancelada ou de uma sessão anterior
 também não solicita logout da conta atual.
 
+Categorias usa os agregados do mesmo relatório Premium do app, selecionando os
+três maiores por valor, com desempate pelo ID. IDs distintos com o mesmo nome
+continuam distintos. Não consulta lançamentos paginados nem inventa limites de
+orçamento. Falha do relatório não bloqueia os saldos; falha do resumo não impede
+mostrar categorias confirmadas para o mesmo período. Um mês vazio só é apresentado
+após consulta bem-sucedida, sem tratar erros como ausência de gastos.
+
+O acesso às categorias é confirmado pela mesma consulta Premium da sessão.
+Verificação pendente, indisponibilidade ou perda de acesso remove o conteúdo
+protegido do snapshot. Contas sem acesso veem o aviso Premium. Uma recusa 403
+também descarta os dados anteriores; erros transitórios podem conservar os dados
+da mesma conta/período com indicação de desatualização. A API continua impondo
+a autorização. A extensão não usa papel do perfil ou dados locais para liberar acesso.
+
 `FinanceWidgetEffects` consulta o resumo ao abrir/desbloquear o app, retornar ao
 primeiro plano e após `FinanceDataChanges`, incluindo despesas, rendas e preferências.
 Enquanto o app está em primeiro plano, a consulta se repete a cada minuto para
@@ -31,8 +50,8 @@ atualizar dados e detectar a virada de mês. Segundo plano interrompe novas cons
 O snapshot é local: mudanças feitas na Web ou em outro aparelho chegam ao abrir
 novamente o app ou na consulta seguinte enquanto ele estiver ativo.
 
-Os widgets não fazem requisições nem recebem credenciais. Exibem a data/hora da
-consulta. Após uma hora ou falha de atualização, orientam abrir o app para atualizar;
+Os widgets não fazem requisições nem recebem credenciais. O estado normal não
+mostra horário de atualização. Após uma hora ou falha de atualização, orientam abrir o app para atualizar;
 o sistema controla o instante de redesenho. Dados do mês anterior nunca são
 apresentados como pertencentes ao mês novo. No iOS, a timeline inclui a virada do
 mês e o momento em que os dados passam a ser considerados antigos.
@@ -47,7 +66,7 @@ desbloqueada preserva o snapshot, conforme o comportamento existente da sessão.
 
 Na configuração Android e iOS 17+, Mostrar valores começa desligado em cada widget;
 o usuário pode habilitar explicitamente. A privacidade global do app prevalece.
-No iOS 15/16, a galeria oferece uma opção fixa para cada fonte e o resumo, com
+No iOS 15/16, a galeria oferece uma opção fixa para cada fonte e os três outros tipos, com
 valores visíveis quando a privacidade global permitir. Os campos SwiftUI são
 marcados como sensíveis ao sistema.
 
@@ -58,9 +77,11 @@ cache em vez de interromper a aplicação.
 
 ## Android
 
-`app/.../widgets/AndroidFinanceWidgets.kt` contém os dois providers RemoteViews,
+`app/.../widgets/AndroidFinanceWidgets.kt` contém os quatro providers RemoteViews,
 armazenamento e configuração do sistema. Não usa Compose nem cria uma apresentação
-paralela das telas financeiras. A configuração permite escolher a fonte e a
+paralela das telas financeiras. `FinanceWidgetRendering.kt` apresenta os quatro
+tipos; seus layouts/drawables e cores claro/escuro ficam em `app/src/main/res/`.
+A configuração permite escolher a fonte do widget individual e a
 visibilidade sem alterar a conta. Cancelar não modifica a configuração anterior.
 Cada instância tem sua própria fonte. Remover uma instância remove suas opções.
 Girar o aparelho durante a configuração preserva a fonte e a visibilidade ainda
@@ -78,9 +99,11 @@ A extensão é SwiftUI/WidgetKit, sem dependência do framework Kotlin. O app pu
 o snapshot via `IosFinanceWidgetStore` e `FinanceWidgetBridge`, que escreve o
 arquivo e solicita `WidgetCenter.reloadAllTimelines()`.
 
-No iOS 17+, Editar Widget permite escolher a fonte e Mostrar valores. No iOS 15/16,
-escolher a fonte na própria galeria de widgets. Resumo suporta médio/grande;
-Restante por fonte suporta pequeno/médio. O link `sobraai://home` abre o app e
+No iOS 17+, Editar Widget permite escolher a fonte do widget individual e Mostrar
+valores em todos os tipos. No iOS 15/16, escolher a fonte na própria galeria de
+widgets; os três outros tipos também estão disponíveis. Restante do mês suporta
+médio/grande, Resumo e Categorias pequeno/médio/grande e Restante por fonte
+pequeno/médio. O link `sobraai://home` abre o app e
 solicita a atualização, sem dispensar biometria ou login.
 
 Ambos os targets precisam da mesma equipe e da capability App Groups, habilitada
@@ -101,6 +124,8 @@ KLIB Windows. Não foram publicadas versões nas lojas como parte desta tarefa.
 Executar `harnessVerify`, incluindo `FinanceWidgetsTest`: dados autoritativos,
 fontes, negativos, exclusões, codec, falha com dados antigos, mês/ano, logout,
 sessão expirada, privacidade, cancelamento e respostas fora de ordem/troca de conta.
+Inclui os agregados/top 3, IDs distintos, dados inválidos versus mês vazio,
+falhas independentes, restrição Premium, ocultação e expiração tardia do relatório.
 
 No Mac, executar `harnessIos` e o build do scheme SobraAi; ele também compila e
 incorpora a extensão. Conferir assinatura de ambos os targets e entitlements no
@@ -123,12 +148,13 @@ e [atualização Apple](https://developer.apple.com/documentation/widgetkit/keep
 
 - `harnessVerify`: aprovado, incluindo testes JVM, guarda de apresentação única,
   APK debug, Lint e compilação de fontes/testes KLIB iOS ARM64 e simulador ARM64.
-- `FinanceWidgetsTest`: 12 testes executados, sem falhas, erros ou testes ignorados.
+- `FinanceWidgetsTest`: 20 testes aprovados, sem falhas ou testes ignorados,
+  incluindo as regressões de categorias e restrição Premium.
 - Regras do monorepo: 9 testes aprovados; 13 documentos obrigatórios mobile válidos.
 - XML de recursos/plists/entitlements e referências, fontes, dependência e
   incorporação da extensão no projeto Xcode conferidos estruturalmente.
 - APK debug conferido com `apksigner` e `aapt2`: assinatura válida e presença dos
-  dois providers, configuração e metadados dos widgets no binário.
+  quatro providers, layouts, configuração e metadados dos widgets no binário.
 - Roteiro Mac com sintaxe shell conferida e recusa explícita de host Windows.
   Scripts Unix preparados com LF para o pacote de fontes, incluindo o Wrapper.
 - Não executados neste Windows: compilação Swift/link Apple, provisionamento

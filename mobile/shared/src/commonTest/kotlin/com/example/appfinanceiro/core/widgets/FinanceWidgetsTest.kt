@@ -2,6 +2,8 @@ package com.example.appfinanceiro.core.widgets
 
 import com.example.appfinanceiro.core.data.SessionExpiredException
 import com.example.appfinanceiro.core.network.SummaryResponse
+import com.example.appfinanceiro.core.network.CategoryReportResponse
+import com.example.appfinanceiro.core.data.ApiResponseException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -197,5 +199,127 @@ class FinanceWidgetsTest {
         val hidden = FinanceWidgetSnapshot(status = "hidden", month = 1, year = 2027)
         assertEquals(hidden, FinanceWidgetSnapshot.decode(hidden.encode()))
         assertFalse(hidden.belongsTo(12, 2026))
+    }
+
+    private fun category(id: Int, amount: Double, name: String = "Categoria $id") = CategoryReportResponse(id, name, amount, 0.0)
+
+    @Test fun categoriesSelectThreeLargestAggregatesWithoutMergingNames() = runTest {
+        val store = Store()
+        val controller = FinanceWidgetController(store, { _, _, _ -> summary() }, { "R$ ${it.toLong()},00" }, { 1234L },
+            categories = { _, month, year ->
+                assertEquals(12, month); assertEquals(2026, year)
+                listOf(category(1, 10.0), category(2, 900.0, "Mesmo nome"), category(3, 500.0), category(4, 800.0, "Mesmo nome"))
+            })
+        controller.refresh("a", 12, 2026)
+        val data = requireNotNull(store.snapshot.categoryData)
+        assertEquals("ready", data.status)
+        assertEquals(listOf(2, 4, 3), data.items.map { it.id })
+        assertEquals(listOf("R$ 900", "R$ 800", "R$ 500"), data.items.map { it.amount })
+        assertEquals(1234L, data.updatedAt)
+        assertEquals("R$ 999,00", store.snapshot.available)
+        assertFalse(store.snapshot.encode().contains("\"token\""))
+    }
+
+    @Test fun categoryFailureKeepsItsOldDataExplicitlyStaleAndPreservesFreshBalances() = runTest {
+        val store = Store()
+        var fail = false
+        val controller = FinanceWidgetController(store, { _, _, _ -> summary() }, Double::toString, { 100L },
+            categories = { _, _, _ -> if (fail) error("offline") else listOf(category(1, 900.0)) })
+        controller.refresh("a", 12, 2026)
+        val first = requireNotNull(store.snapshot.categoryData)
+        fail = true
+        controller.refresh("a", 12, 2026)
+        assertEquals("ready", store.snapshot.status)
+        assertEquals(first.copy(status = "stale"), store.snapshot.categoryData)
+        controller.refresh("b", 12, 2026)
+        assertEquals("unavailable", store.snapshot.categoryData?.status)
+        assertTrue(store.snapshot.categoryData?.items.orEmpty().isEmpty())
+    }
+
+    @Test fun protectedCategoriesAreRemovedImmediatelyAndDeniedReadsAreNotStarted() = runTest {
+        val store = Store()
+        var calls = 0
+        var denied = false
+        val controller = FinanceWidgetController(store, { _, _, _ -> summary() }, Double::toString,
+            categories = { _, _, _ ->
+                calls++
+                if (denied) throw ApiResponseException(403, "Premium", "premium_required")
+                listOf(category(1, 900.0))
+            })
+        controller.refresh("a", 12, 2026)
+        controller.restrictCategories(WidgetCategoryAccess.Required)
+        assertEquals("premium_required", store.snapshot.categoryData?.status)
+        assertTrue(store.snapshot.categoryData?.items.orEmpty().isEmpty())
+        controller.refresh("a", 12, 2026, WidgetCategoryAccess.Required)
+        assertEquals(1, calls)
+        assertEquals("ready", store.snapshot.status)
+        denied = true
+        controller.refresh("a", 12, 2026)
+        assertEquals("premium_required", store.snapshot.categoryData?.status)
+        assertTrue(store.snapshot.categoryData?.items.orEmpty().isEmpty())
+    }
+
+    @Test fun categoriesCanSucceedWhenSummaryFails() = runTest {
+        val store = Store()
+        val controller = FinanceWidgetController(store, { _, _, _ -> error("summary offline") }, Double::toString,
+            categories = { _, _, _ -> listOf(category(1, -10.0)) })
+        controller.refresh("a", 12, 2026)
+        assertEquals("unavailable", store.snapshot.status)
+        assertEquals("ready", store.snapshot.categoryData?.status)
+        assertTrue(store.snapshot.categoryData?.items?.single()?.negative == true)
+        assertEquals("", store.snapshot.available)
+    }
+
+    @Test fun categoryResponseAfterPrivacyOrNewAccountCannotRestoreOldNames() = runTest {
+        for (hide in listOf(false, true)) {
+            val store = Store()
+            val oldResponse = CompletableDeferred<List<CategoryReportResponse>>()
+            val controller = FinanceWidgetController(store, { _, _, _ -> summary() }, Double::toString,
+                categories = { token, _, _ -> if (token == "old") oldResponse.await() else listOf(category(2, 200.0, "Nova")) })
+            val old = async { controller.refresh("old", 12, 2026) }
+            runCurrent()
+            if (hide) controller.hide(12, 2026) else controller.refresh("new", 12, 2026)
+            val expected = store.snapshot
+            oldResponse.complete(listOf(category(1, 900.0, "Antiga")))
+            old.await()
+            assertEquals(expected, store.snapshot)
+            assertFalse(store.snapshot.encode().contains("Antiga"))
+        }
+    }
+
+    @Test fun invalidCategoryDataIsNotReportedAsAnEmptyMonth() = runTest {
+        val store = Store()
+        var invalid = true
+        val controller = FinanceWidgetController(store, { _, _, _ -> summary() }, Double::toString,
+            categories = { _, _, _ -> if (invalid) listOf(category(1, Double.NaN)) else emptyList() })
+        controller.refresh("a", 12, 2026)
+        assertEquals("unavailable", store.snapshot.categoryData?.status)
+        invalid = false
+        controller.refresh("a", 12, 2026)
+        assertEquals("ready", store.snapshot.categoryData?.status)
+        assertTrue(store.snapshot.categoryData?.items.orEmpty().isEmpty())
+    }
+
+    @Test fun premiumRestrictionWithDifferentTokenCannotPublishPreviousAccountBalances() = runTest {
+        val store = Store()
+        val controller = FinanceWidgetController(store, { _, _, _ -> summary() }, Double::toString,
+            categories = { _, _, _ -> listOf(category(1, 900.0)) })
+        controller.refresh("old", 12, 2026)
+        controller.restrictCategories(WidgetCategoryAccess.Required, "new")
+        assertEquals(FinanceWidgetSnapshot(), store.snapshot)
+    }
+
+    @Test fun categoryExpiryFromObsoleteRequestDoesNotExpireNewSession() = runTest {
+        val store = Store()
+        val oldCategories = CompletableDeferred<List<CategoryReportResponse>>()
+        val controller = FinanceWidgetController(store, { _, _, _ -> summary() }, Double::toString,
+            categories = { token, _, _ -> if (token == "old") oldCategories.await() else listOf(category(2, 200.0)) })
+        val old = async { controller.refresh("old", 12, 2026) }
+        runCurrent()
+        controller.refresh("new", 12, 2026)
+        val expected = store.snapshot
+        oldCategories.completeExceptionally(SessionExpiredException())
+        old.await()
+        assertEquals(expected, store.snapshot)
     }
 }

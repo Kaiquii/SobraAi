@@ -1,13 +1,13 @@
 # Testar os widgets no Android e no iPhone
 
-Esta entrega contém Restante por fonte e Resumo financeiro na tela inicial do
+Esta entrega contém Restante do mês, Categorias, Resumo financeiro e fonte individual na tela inicial do
 aparelho. Não acrescenta cards ao app e não publica versões nas lojas.
 
 ## Arquivos preparados
 
 Em `mobile/.artifacts/widgets-test/`:
 
-- `SobraAi-widgets-teste.apk`: aplicativo Android debug para teste manual.
+- `SobraAi-widgets-novo-visual.apk`: aplicativo Android debug para teste manual.
 - `SobraAi-widgets-fontes-Mac.zip`: fontes atuais para abrir e compilar no Mac.
 - `artefatos.json`: tamanhos, hashes SHA-256 e verificações ainda pendentes.
 - `fontes-sha256.json`: inventário dos arquivos usados no ZIP.
@@ -26,14 +26,19 @@ uma verificação concluída e sem alterações de código posteriores ao build.
 
 ## Android
 
-1. Transfira `SobraAi-widgets-teste.apk` para um aparelho de teste e abra o arquivo.
+1. Transfira `SobraAi-widgets-novo-visual.apk` para um aparelho de teste e abra o arquivo.
 2. Se o Android solicitar, permita a instalação pelo aplicativo que abriu o APK.
 3. Abra o SobraAí, entre na sua conta e aguarde o resumo financeiro carregar.
 4. Volte à tela inicial do aparelho, mantenha pressionada uma área vazia e abra
    **Widgets > SobraAí**. O caminho pode variar conforme o launcher.
-5. Adicione **Restante por fonte**, escolha a fonte e marque **Mostrar valores na
-   tela inicial** se desejar os números visíveis. Salve. Repita com outra fonte.
-6. Adicione **Resumo financeiro**, configure a visibilidade e salve.
+5. Adicione **Restante do mês**, marque **Mostrar valores na tela inicial** e salve.
+   Ele mostra Salário/Adiantamento em destaque e Renda extra/VA/VR na faixa inferior.
+6. Adicione **Categorias** e **Resumo financeiro**, configure a visibilidade e salve.
+   Categorias usa o relatório Premium da conta. Sem acesso confirmado, apresenta
+   o aviso correspondente e mantém o restante dos widgets disponível.
+7. Se quiser uma fonte isolada, adicione **Restante por fonte** e escolha a fonte.
+   As instâncias antigas continuam disponíveis após atualizar o APK; os dois
+   novos tipos precisam ser adicionados pela galeria.
 
 O APK tem assinatura de desenvolvimento e o mesmo identificador do aplicativo.
 Não atualiza por cima da versão assinada pela Play Store. Prefira outro aparelho
@@ -86,14 +91,20 @@ Sucesso sem assinatura não comprova provisionamento nem funcionamento no iPhone
    o Modo de Desenvolvedor no aparelho se o Xcode solicitar.
 5. Entre na conta no app e aguarde o resumo financeiro carregar. Volte à tela
    inicial, abra a galeria de widgets e procure **SobraAí**.
-6. No iOS 17+, adicione o widget, mantenha-o pressionado e escolha **Editar Widget**.
-   Selecione a fonte e habilite **Mostrar valores**. No iOS 15/16, cada fonte aparece
-   como uma opção própria na galeria, além de Resumo financeiro.
+6. Adicione **Restante do mês**, **Categorias** e **Resumo financeiro**. No iOS 17+,
+   mantenha cada um pressionado, escolha **Editar Widget** e habilite **Mostrar valores**.
+   Restante por fonte continua disponível para consulta individual. No iOS 15/16,
+   cada fonte aparece como uma opção própria na galeria, além dos três tipos.
 
 ## O que conferir nos dois aparelhos
 
 - Adicionar salário e adiantamento simultaneamente, com valores iguais aos do mês
   atual no app. Repetir VA, VR e renda extra, incluindo zero e valores negativos.
+- Conferir o agrupamento dos cinco restantes e o resumo azul/índigo nos dois temas.
+  Em condições normais, não deve aparecer horário ou linha de atualização.
+- Com acesso Premium, conferir as três maiores categorias contra Relatórios,
+  inclusive empates, nomes iguais e mês sem gastos. No Gratuito, deve aparecer o
+  aviso Premium. Uma perda de acesso não pode conservar nomes e valores protegidos.
 - Resumo com disponível correto nas quatro combinações de exclusão de VA/VR.
 - Alterar uma renda/despesa e voltar à tela inicial para conferir a atualização.
 - Ocultar valores no app e conferir que os widgets não exibem números, inclusive
@@ -107,6 +118,6 @@ Sucesso sem assinatura não comprova provisionamento nem funcionamento no iPhone
   girar o aparelho durante a configuração deve preservar as escolhas ainda não salvas.
 
 Os dados são atualizados com o app em primeiro plano e após alterações financeiras.
-O widget sozinho não consulta a API em segundo plano. Mostra a data/hora da última
-consulta e, quando necessário, pede para abrir o app. O sistema controla quando
+O widget sozinho não consulta a API em segundo plano. O estado normal não mostra
+horário de atualização; quando necessário, pede para abrir o app. O sistema controla quando
 redesenha cada widget. A instalação e a verificação em aparelho são etapas manuais.
