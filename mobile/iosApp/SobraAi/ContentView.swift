@@ -7,6 +7,7 @@ private let startupBackground = UIColor(named: "StartupBackground") ?? .systemBa
 
 @MainActor
 final class AppRuntime: ObservableObject {
+    private let widgetBridge = FinanceWidgetBridge()
     let app: IosApp?
 
     init() {
@@ -63,6 +64,11 @@ struct SobraAiApplication: App {
                 if next == .inactive { runtime.app?.enterInactive() }
                 if next == .background { runtime.app?.enterBackground() }
                 if next == .active { runtime.app?.enterForeground() }
+            }
+            .onOpenURL { url in
+                if url.scheme == "sobraai", url.host == "home", phase == .active {
+                    runtime.app?.enterForeground()
+                }
             }
         }
     }

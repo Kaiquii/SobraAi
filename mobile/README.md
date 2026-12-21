@@ -56,6 +56,10 @@ cd SobraAi/mobile
 
 ## Assinatura Android na Google Play
 
+Para testar os widgets sem publicar, use o [roteiro Android/iPhone](docs/testar-widgets.md).
+O preparo separa APK debug e fontes para Mac em `.artifacts/widgets-test/`, sem
+chaves/configurações privadas. O APK debug não atualiza a instalação assinada pela Play Store.
+
 A versão configurada continua `1.5.4`, código `154`. A candidata de upload criada
 em 14/12/2026 está na pasta privada `Chaves SobraAi`, fora deste repositório.
 O keystore, o certificado público e o alias para a próxima assinatura estão
@@ -146,17 +150,21 @@ Esse arquivo também é ignorado pelo Git. Para simulador sem assinatura, a equi
 pode ficar sem configuração; para iPhone, informe seu Team ID ou selecione a
 equipe em **Signing & Capabilities** no Xcode.
 
-Para testar com uma conta Apple gratuita, abra **Signing & Capabilities** na
-configuração **Debug**, selecione a **Personal Team** dessa conta e mantenha
-**Automatically manage signing** ativado. O projeto gera
-`br.com.sobraai.app.ios.dev<TEAM_ID>` a partir da equipe
-selecionada. Sem equipe, o simulador usa `br.com.sobraai.app.ios.dev`. O build
-**Release** tem como padrão `br.com.sobraai.app.ios`.
+O scheme inclui o target **SobraAiWidgets**. Em aparelho físico, configure a mesma
+equipe e **App Groups** nos targets SobraAi e SobraAiWidgets, com provisionamento
+compatível. Personal Team gratuita pode não oferecer App Groups e não certifica
+esta configuração com widgets. Mantenha **Automatically manage signing** ativado.
+O projeto gera `br.com.sobraai.app.ios.dev<TEAM_ID>` a partir da equipe selecionada;
+sem equipe, o identificador do simulador é `br.com.sobraai.app.ios.dev`. Release
+usa `br.com.sobraai.app.ios`. Grupos, extensão e validação em
+[widgets na tela inicial](docs/widgets.md).
 
 Se você já definiu `PRODUCT_BUNDLE_IDENTIFIER` no `Local.xcconfig` ou em
 **Build Settings** do target, esse valor tem preferência. Remova a substituição
 se quiser usar o identificador automático. Ao trocar de equipe, o iOS trata o
-build Debug como outra instalação, com sessão separada no Keychain.
+build Debug como outra instalação, com sessão separada no Keychain. Se personalizar
+o identificador do app, ajuste também o identificador da extensão e `WIDGET_APP_GROUP`
+nos dois targets; o grupo compartilhado e o prefixo dos identificadores devem coincidir.
 
 ### 3. Compilar e executar pelo Xcode
 

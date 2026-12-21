@@ -61,7 +61,8 @@ class MainActivity : FragmentActivity() {
             KtorFinanceFiles(fileClient, ApiConfiguration(BuildConfig.API_BASE_URL)), native, controller, native, BuildConfig.API_BASE_URL,
             installationHint = "Atualize ou instale o app pela Google Play.", updates = AndroidAppUpdates(native), patrimony = AndroidApiClient.patrimony,
             investmentCategories = AndroidApiClient.patrimony,
-            premiumBilling = billing, playPremiumCheckout = playCheckout)
+            premiumBilling = billing, playPremiumCheckout = playCheckout,
+            widgets = com.example.appfinanceiro.widgets.AndroidFinanceWidgetStore(this))
         setContent { SobraAiApp(services) }
     }
     override fun onResume() {

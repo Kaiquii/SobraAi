@@ -31,7 +31,8 @@
       "mobile/docs/ai-workflow.md",
       "mobile/docs/frontend-rules.md",
       "mobile/docs/test-harness.md",
-      "mobile/docs/kmp-compose-ios.md"
+      "mobile/docs/kmp-compose-ios.md",
+      "mobile/docs/widgets.md"
     ]
   }
 }

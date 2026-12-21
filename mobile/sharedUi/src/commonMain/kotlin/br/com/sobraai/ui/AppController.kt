@@ -53,6 +53,8 @@ class AppController(
     internal val premiumAccess = mutablePremiumAccess.asStateFlow()
     private val mutableForegroundRevision = MutableStateFlow(0)
     val foregroundRevision = mutableForegroundRevision.asStateFlow()
+    private val mutableForegroundActive = MutableStateFlow(false)
+    val foregroundActive = mutableForegroundActive.asStateFlow()
     private var premiumOperation: Job? = null
     private var token: String? = null
     private var email = ""
@@ -293,6 +295,7 @@ class AppController(
     }
 
     fun enterBackground() {
+        mutableForegroundActive.value = false
         if (mutable.value.route == AppRoute.Locked) {
             lock()
         } else {
@@ -304,6 +307,7 @@ class AppController(
     }
 
     fun lock() {
+        mutableForegroundActive.value = false
         background = true
         foreground = false
         unlockResultWhileInactive = null
@@ -327,6 +331,7 @@ class AppController(
     }
 
     fun enterForeground() {
+        mutableForegroundActive.value = true
         background = false
         foreground = true
         mutableForegroundRevision.value++

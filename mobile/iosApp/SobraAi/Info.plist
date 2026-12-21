@@ -9,6 +9,11 @@
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>ApiBaseURL</key><string>$(API_BASE_URL)</string>
+    <key>WidgetAppGroup</key><string>$(WIDGET_APP_GROUP)</string>
+    <key>CFBundleURLTypes</key><array><dict>
+        <key>CFBundleURLName</key><string>br.com.sobraai.widgets</string>
+        <key>CFBundleURLSchemes</key><array><string>sobraai</string></array>
+    </dict></array>
     <key>NSFaceIDUsageDescription</key><string>Use o Face ID para desbloquear sua conta no SobraAi.</string>
     <key>NSPhotoLibraryUsageDescription</key><string>Selecione uma imagem para a foto do seu perfil no SobraAi.</string>
     <key>NSMicrophoneUsageDescription</key><string>Use o microfone para ditar uma mensagem ao assistente do SobraAi.</string>

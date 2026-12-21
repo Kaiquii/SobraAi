@@ -37,6 +37,10 @@ import com.example.appfinanceiro.feature.assistant.AssistantScreen
 fun SobraAiApp(services: UiServices) {
     val controller = services.controller
     val state by controller.state.collectAsState()
+    val widgets = rememberFinanceWidgets(services)
+    LaunchedEffect(state.route) {
+        if (state.route != AppRoute.Home) widgets.clear()
+    }
     val snackbars = remember { SnackbarHostState() }
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
     val reportBottomBarHeight = remember { { height: Int -> bottomBarHeightPx = height } }
@@ -62,7 +66,10 @@ fun SobraAiApp(services: UiServices) {
                         AppRoute.Login, AppRoute.Locked -> LoginScreen({ controller.accountRoute(AppRoute.Register) }, { controller.accountRoute(AppRoute.Recovery) })
                         AppRoute.Register -> RegisterScreen({ controller.accountRoute(AppRoute.Login) }, { controller.accountRoute(AppRoute.Login) })
                         AppRoute.Recovery -> EsqueciSenhaScreen(onNavigateBack = { controller.accountRoute(AppRoute.Login) })
-                        AppRoute.Home -> FinancialPrivacyProvider { SignedInScreens(services) }
+                        AppRoute.Home -> FinancialPrivacyProvider {
+                            FinanceWidgetEffects(services, widgets)
+                            SignedInScreens(services)
+                        }
                         AppRoute.BiometricOffer -> GateScreen("Ativar ${controller.biometricKind.label}?",
                             "Use ${controller.biometricKind.label} para proteger o acesso à sua conta no SobraAi.", state,
                             "Ativar ${controller.biometricKind.label}", { controller.finishLogin(true) }, "Agora não", { controller.finishLogin(false) }, biometricIcon(controller.biometricKind))

@@ -33,7 +33,8 @@ class UiServices(
     val patrimony: PatrimonyDataSource,
     val investmentCategories: InvestmentCategoriesDataSource,
     val premiumBilling: PremiumBillingApi? = null,
-    val playPremiumCheckout: PlayPremiumCheckout? = null
+    val playPremiumCheckout: PlayPremiumCheckout? = null,
+    val widgets: com.example.appfinanceiro.core.widgets.FinanceWidgetStore = com.example.appfinanceiro.core.widgets.NoFinanceWidgetStore
 ) {
     val messages = MutableSharedFlow<AppNotificationVisuals>(extraBufferCapacity = 16)
     fun notify(message: String, type: AppNotificationType = AppNotificationType.Info, long: Boolean = false) {

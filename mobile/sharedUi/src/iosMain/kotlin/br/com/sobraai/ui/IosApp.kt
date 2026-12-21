@@ -31,7 +31,8 @@ class IosApp(apiBaseUrl: String, sessionService: String) {
         canRevealUnlockedSession = { sceneActive && UIApplication.sharedApplication.applicationState == UIApplicationStateActive })
     private val patrimony = SharedPatrimonyRepository(transport)
     private val services = br.com.sobraai.ui.runtime.UiServices(session, finance, auth, files, native, controller,
-        IosReportFiles(files, native), apiBaseUrl, codeDeliveryAvailable = false, patrimony = patrimony, investmentCategories = patrimony)
+        IosReportFiles(files, native), apiBaseUrl, codeDeliveryAvailable = false, patrimony = patrimony,
+        investmentCategories = patrimony, widgets = IosFinanceWidgetStore())
 
     fun viewController(): UIViewController = ComposeUIViewController {
         SobraAiApp(services)

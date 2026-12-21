@@ -1,1 +1,3 @@
 iosApp/build-framework.sh text eol=lf
+iosApp/check-widgets.sh text eol=lf
+gradlew text eol=lf

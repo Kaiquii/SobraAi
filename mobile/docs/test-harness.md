@@ -308,6 +308,12 @@ observações”, sem ler o conteúdo; visualizar mantém as observações nos d
 
 ## Critério de entrega
 
+Widgets de tela inicial têm regressões de dados/sessão em `FinanceWidgetsTest`.
+O harness Android/KMP não compila a extensão SwiftUI `SobraAiWidgets`; validar
+também o scheme SobraAi no Mac, assinatura/App Groups e widgets nos aparelhos,
+conforme [widgets.md](widgets.md). A exceção nativa não autoriza telas financeiras
+paralelas nem remove as verificações de `verifySharedPresentation`.
+
 Aplicar a [política de código sem comentários](../../docs/rules.md#código-sem-comentários):
 não adicionar comentários explicativos em fontes, testes, scripts ou configurações.
 Preservar as diretivas técnicas necessárias e manter explicações na documentação.

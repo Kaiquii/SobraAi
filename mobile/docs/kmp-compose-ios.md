@@ -33,6 +33,11 @@ Não basta compartilhar cards: [regra obrigatória](../rules.md#interface-única
 
 ## Fronteiras nativas
 
+- Widgets externos ao app usam os hosts nativos RemoteViews/WidgetKit, conforme
+  a exceção de `rules.md`; não são telas Compose alternativas. A extensão
+  `iosApp/Widgets/` compartilha apenas o snapshot financeiro sem credenciais.
+  App Groups, versões iOS, configuração e verificações em [widgets.md](widgets.md).
+
 - Android: DataStore, Play Integrity, BiometricPrompt, galeria, permissões,
   SpeechRecognizer, MediaStore/seleção de documento e abertura/compartilhamento.
 - Apple: Keychain, LocalAuthentication, galeria UIKit, Speech, documentos e
@@ -73,7 +78,9 @@ link Xcode, permissões, sensores ou funcionamento no aparelho.
    não permite login real. O arquivo local é ignorado no Git.
 3. Abra `iosApp/SobraAi.xcodeproj`, scheme `SobraAi`, com iPhone ou simulador ARM64.
    Para rodar no iPhone, selecione sua equipe em **Signing & Capabilities**. O
-   build Debug deriva o Bundle ID da equipe selecionada, incluindo Personal Team.
+   build Debug deriva o Bundle ID da equipe selecionada. Os dois targets agora
+   exigem App Groups e provisionamento compatível para executar com widgets;
+   Personal Team gratuita pode não oferecer essa capability.
    Se a equipe mudar, a nova instalação terá uma sessão separada no Keychain.
    Veja [a configuração de assinatura no README](../README.md#2-configurar-sdk-api-e-assinatura).
 4. Compile no Xcode. A fase `build-framework.sh` chama o Wrapper com

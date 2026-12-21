@@ -94,6 +94,13 @@ Não criar branches reais em validações ou testes desta regra.
 
 ### Código, contratos e adaptadores
 
+- Os widgets de tela inicial solicitados pelo usuário são extensões do sistema:
+  Android usa RemoteViews e a configuração do launcher; iPhone usa SwiftUI/WidgetKit.
+  Essa exceção não permite telas financeiras nativas nem cards adicionais dentro
+  do app. Dados, formatação monetária e invalidação continuam compartilhados;
+  siga o [contrato dos widgets](docs/widgets.md). Os tamanhos, tipografia de sistema
+  e a configuração respeitam os recursos oferecidos pelo host de widgets.
+
 - Antes de alterar código, identifique os consumidores em `app`, `shared`, `designSystem`,
   `sharedUi` e `iosApp`, inclusive quando o pedido mencionar apenas uma plataforma.
 - Coloque regras de domínio, contratos HTTP, repositórios, sessão e apresentação
