@@ -38,6 +38,24 @@ struct FinanceSnapshot: Codable {
         updatedAt: 0, available: "", availableNegative: false, income: "", expense: "",
         excludedBenefits: "", sources: [], categoryData: nil)
 
+    static var preview: FinanceSnapshot {
+        let now = Date()
+        let parts = Calendar.current.dateComponents([.month, .year], from: now)
+        let timestamp = Int64(now.timeIntervalSince1970 * 1000)
+        return FinanceSnapshot(version: 1, status: "ready", month: parts.month ?? 1, year: parts.year ?? 2026,
+            updatedAt: timestamp, available: "R$ 2.450,00", availableNegative: false,
+            income: "R$ 5.800,00", expense: "R$ 3.350,00", excludedBenefits: "",
+            sources: [FinanceSourceValue(id: "salary", label: "Salário", remaining: "R$ 1.380,00", negative: false),
+                FinanceSourceValue(id: "advance", label: "Adiantamento", remaining: "R$ 420,00", negative: false),
+                FinanceSourceValue(id: "extra", label: "Renda extra", remaining: "R$ 150,00", negative: false),
+                FinanceSourceValue(id: "va", label: "VA", remaining: "R$ 320,00", negative: false),
+                FinanceSourceValue(id: "vr", label: "VR", remaining: "R$ 180,00", negative: false)],
+            categoryData: FinanceCategories(status: "ready", updatedAt: timestamp, items: [
+                FinanceCategoryValue(id: 1, name: "Alimentação", amount: "R$ 850,00", negative: false),
+                FinanceCategoryValue(id: 2, name: "Transporte", amount: "R$ 420,00", negative: false),
+                FinanceCategoryValue(id: 3, name: "Lazer", amount: "R$ 280,00", negative: false)]))
+    }
+
     func isCurrent(at date: Date) -> Bool {
         let parts = Calendar.current.dateComponents([.month, .year], from: date)
         return month == parts.month && year == parts.year

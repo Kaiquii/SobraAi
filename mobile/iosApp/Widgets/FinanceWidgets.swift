@@ -28,13 +28,11 @@ enum ConfigurableSource: String, AppEnum {
 struct RemainingSourceIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Restante por fonte"
     @Parameter(title: "Fonte", default: .salary) var source: ConfigurableSource
-    @Parameter(title: "Mostrar valores", default: false) var showValues: Bool
 }
 
 @available(iOS 17.0, *)
 struct FinancialSummaryIntent: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "Visibilidade dos valores"
-    @Parameter(title: "Mostrar valores", default: false) var showValues: Bool
+    static var title: LocalizedStringResource = "SobraAí"
 }
 
 private enum FinanceWidgetKind { case balances, categories, summary, source }
@@ -59,15 +57,15 @@ private func entries(snapshot: FinanceSnapshot, kind: FinanceWidgetKind, source:
 @available(iOS 17.0, *)
 private struct SourceProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> FinanceEntry {
-        FinanceEntry(date: Date(), snapshot: .empty, kind: .source, source: .salary, showValues: false)
+        FinanceEntry(date: Date(), snapshot: .preview, kind: .source, source: .salary, showValues: true)
     }
     func snapshot(for configuration: RemainingSourceIntent, in context: Context) async -> FinanceEntry {
-        FinanceEntry(date: Date(), snapshot: context.isPreview ? .empty : FinanceWidgetFiles.read(), kind: .source,
-            source: WidgetSource(rawValue: configuration.source.rawValue), showValues: configuration.showValues)
+        FinanceEntry(date: Date(), snapshot: context.isPreview ? .preview : FinanceWidgetFiles.read(), kind: .source,
+            source: WidgetSource(rawValue: configuration.source.rawValue), showValues: true)
     }
     func timeline(for configuration: RemainingSourceIntent, in context: Context) async -> Timeline<FinanceEntry> {
         Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: .source,
-            source: WidgetSource(rawValue: configuration.source.rawValue), showValues: configuration.showValues),
+            source: WidgetSource(rawValue: configuration.source.rawValue), showValues: true),
             policy: .after(Date().addingTimeInterval(1800)))
     }
 }
@@ -76,14 +74,14 @@ private struct SourceProvider: AppIntentTimelineProvider {
 private struct VisibilityProvider: AppIntentTimelineProvider {
     let kind: FinanceWidgetKind
     func placeholder(in context: Context) -> FinanceEntry {
-        FinanceEntry(date: Date(), snapshot: .empty, kind: kind, source: nil, showValues: false)
+        FinanceEntry(date: Date(), snapshot: .preview, kind: kind, source: nil, showValues: true)
     }
     func snapshot(for configuration: FinancialSummaryIntent, in context: Context) async -> FinanceEntry {
-        FinanceEntry(date: Date(), snapshot: context.isPreview ? .empty : FinanceWidgetFiles.read(),
-            kind: kind, source: nil, showValues: configuration.showValues)
+        FinanceEntry(date: Date(), snapshot: context.isPreview ? .preview : FinanceWidgetFiles.read(),
+            kind: kind, source: nil, showValues: true)
     }
     func timeline(for configuration: FinancialSummaryIntent, in context: Context) async -> Timeline<FinanceEntry> {
-        Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: kind, showValues: configuration.showValues),
+        Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: kind, showValues: true),
             policy: .after(Date().addingTimeInterval(1800)))
     }
 }
@@ -92,10 +90,10 @@ private struct LegacyProvider: TimelineProvider {
     let kind: FinanceWidgetKind
     let source: WidgetSource?
     func placeholder(in context: Context) -> FinanceEntry {
-        FinanceEntry(date: Date(), snapshot: .empty, kind: kind, source: source, showValues: false)
+        FinanceEntry(date: Date(), snapshot: .preview, kind: kind, source: source, showValues: true)
     }
     func getSnapshot(in context: Context, completion: @escaping (FinanceEntry) -> Void) {
-        completion(FinanceEntry(date: Date(), snapshot: context.isPreview ? .empty : FinanceWidgetFiles.read(),
+        completion(FinanceEntry(date: Date(), snapshot: context.isPreview ? .preview : FinanceWidgetFiles.read(),
             kind: kind, source: source, showValues: true))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<FinanceEntry>) -> Void) {
@@ -113,11 +111,11 @@ private struct WidgetMoney: View {
 
     private var content: Text {
         if let prefix = text.range(of: "R$") {
-            return Text(String(text[..<prefix.lowerBound])).font(.system(size: size * scale, weight: .semibold))
-                + Text("R$").font(.system(size: size * scale * 0.72, weight: .medium))
-                + Text(String(text[prefix.upperBound...])).font(.system(size: size * scale, weight: .semibold))
+            return Text(String(text[..<prefix.lowerBound])).font(.system(size: size * scale, weight: .bold))
+                + Text("R$").font(.system(size: size * scale * 0.82, weight: .bold))
+                + Text(String(text[prefix.upperBound...])).font(.system(size: size * scale, weight: .bold))
         }
-        return Text(text).font(.system(size: size * scale, weight: .semibold))
+        return Text(text).font(.system(size: size * scale, weight: .bold))
     }
     var body: some View {
         content.monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
@@ -149,101 +147,112 @@ private struct FinanceWidgetView: View {
     }
     private func source(_ source: WidgetSource) -> FinanceSourceValue? { entry.snapshot.sources.first { $0.id == source.rawValue } }
 
-    private func sourceColumn(_ item: WidgetSource, size: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(item.label).font(.caption).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.8)
-            WidgetMoney(text: amount(source(item)?.remaining ?? ""), size: size, negative: visible && source(item)?.negative == true)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+    private var dividerColor: Color {
+        dark ? Color(red: 0.286, green: 0.38, blue: 0.463) : Color(red: 0.8, green: 0.835, blue: 0.882)
     }
-
+    private var headingFont: Font { .system(size: family == .systemSmall ? 18 : 22, weight: .bold) }
+    private func sourceColumn(_ item: WidgetSource, size: CGFloat) -> some View {
+        VStack(spacing: 6) {
+            Text(item.label).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.75)
+            WidgetMoney(text: amount(source(item)?.remaining ?? ""), size: size, negative: visible && source(item)?.negative == true)
+        }.frame(maxWidth: .infinity)
+    }
+    private var sourceDivider: some View {
+        Rectangle().fill(dividerColor).frame(width: 1, height: family == .systemLarge ? 48 : 40)
+    }
     private var balances: some View {
-        VStack(alignment: .leading, spacing: family == .systemLarge ? 22 : 10) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Restante do mês").font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                Text("Restante do mês").font(headingFont).lineLimit(1).minimumScaleFactor(0.75)
                 Spacer(minLength: 8)
-                Text(month).font(.caption).foregroundColor(.secondary)
+                Text(month).font(.system(size: 14)).foregroundColor(.secondary)
             }
             Spacer(minLength: 0)
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-                sourceColumn(.salary, size: family == .systemLarge ? 30 : 24)
-                sourceColumn(.advance, size: family == .systemLarge ? 30 : 24)
+            HStack(spacing: 4) {
+                sourceColumn(.salary, size: family == .systemLarge ? 30 : 25)
+                sourceDivider
+                sourceColumn(.advance, size: family == .systemLarge ? 30 : 25)
             }
             Spacer(minLength: 0)
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                sourceColumn(.extra, size: family == .systemLarge ? 20 : 16)
-                sourceColumn(.va, size: family == .systemLarge ? 20 : 16)
-                sourceColumn(.vr, size: family == .systemLarge ? 20 : 16)
-            }.padding(family == .systemLarge ? 14 : 10)
-                .background(dark ? Color(red: 0.16, green: 0.20, blue: 0.30) : Color(red: 0.94, green: 0.93, blue: 1), in: RoundedRectangle(cornerRadius: 17))
+            HStack(spacing: 4) {
+                sourceColumn(.extra, size: 18)
+                sourceDivider
+                sourceColumn(.va, size: 18)
+                sourceDivider
+                sourceColumn(.vr, size: 18)
+            }.padding(.vertical, 9).padding(.horizontal, 5)
+                .background(dark ? Color(red: 0.125, green: 0.224, blue: 0.325) : Color(red: 0.929, green: 0.957, blue: 1), in: RoundedRectangle(cornerRadius: 17))
         }
     }
-
     private var summary: some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Resumo").font(.headline).foregroundColor(.white)
+            Text("Resumo").font(headingFont).foregroundColor(.white)
             Spacer(minLength: 0)
-            Text("Disponível").font(.caption).foregroundColor(.white.opacity(0.8))
-            WidgetMoney(text: amount(entry.snapshot.available), size: family == .systemSmall ? 25 : 32,
-                negative: visible && entry.snapshot.availableNegative, onAccent: true)
+            VStack(spacing: 5) {
+                Text("Disponível").font(.system(size: family == .systemSmall ? 13 : 16)).foregroundColor(.white)
+                WidgetMoney(text: amount(entry.snapshot.available), size: family == .systemSmall ? 28 : 42,
+                    negative: visible && entry.snapshot.availableNegative, onAccent: true)
+            }.frame(maxWidth: .infinity)
             Spacer(minLength: 0)
             summaryRow("Recebido", value: entry.snapshot.income)
+            Rectangle().fill(Color.white.opacity(0.4)).frame(height: 1)
             summaryRow("Gasto", value: entry.snapshot.expense)
             if visible && !entry.snapshot.excludedBenefits.isEmpty {
-                Text(entry.snapshot.excludedBenefits).font(.system(size: 9)).foregroundColor(.white.opacity(0.8))
+                Text(entry.snapshot.excludedBenefits).font(.system(size: 10)).foregroundColor(.white.opacity(0.9))
             }
         }
     }
-
     private func summaryRow(_ title: String, value: String) -> some View {
         HStack(spacing: 4) {
-            Text(title).font(.caption2).foregroundColor(.white.opacity(0.8))
+            Text(title).font(.system(size: family == .systemSmall ? 13 : 16)).foregroundColor(.white)
             Spacer(minLength: 0)
-            WidgetMoney(text: amount(value), size: family == .systemSmall ? 12 : 15, onAccent: true)
-        }
+            WidgetMoney(text: amount(value), size: family == .systemSmall ? 14 : 20, onAccent: true)
+        }.padding(.vertical, family == .systemSmall ? 1 : 4)
     }
-
     private var categories: some View {
         let items = categoryVisible ? entry.snapshot.categoryData?.items ?? [] : []
         let masked = !entry.showValues || entry.snapshot.status == "hidden"
-        return VStack(alignment: .leading, spacing: 8) {
-            Text("Categorias").font(.headline)
+        return VStack(alignment: .leading, spacing: 4) {
+            Text("Categorias").font(headingFont)
             Spacer(minLength: 0)
             ForEach(0..<3, id: \.self) { index in
                 if masked || index < items.count {
-                    HStack(spacing: 5) {
-                        RoundedRectangle(cornerRadius: 2).fill([Color.purple, Color.teal, Color.blue][index]).frame(width: 3, height: 12)
-                        Text(masked ? "••••" : items[index].name).font(.caption2).lineLimit(1)
-                            .privacySensitive().accessibilityLabel(masked ? "Categoria oculta" : items[index].name)
-                        Spacer(minLength: 2)
-                        WidgetMoney(text: masked ? "••••" : items[index].amount, size: family == .systemSmall ? 11 : 14,
-                            negative: !masked && items[index].negative)
-                    }
+                    VStack(spacing: 7) {
+                        HStack(spacing: 8) {
+                            RoundedRectangle(cornerRadius: 3).fill([Color(red: 0.5, green: 0.39, blue: 0.95), Color(red: 0.1, green: 0.71, blue: 0.65), Color(red: 0.25, green: 0.55, blue: 0.9)][index]).frame(width: 7, height: 22)
+                            Text(masked ? "••••" : items[index].name).font(.system(size: family == .systemSmall ? 13 : 17)).lineLimit(1)
+                                .privacySensitive().accessibilityLabel(masked ? "Categoria oculta" : items[index].name)
+                            Spacer(minLength: 2)
+                            WidgetMoney(text: masked ? "••••" : items[index].amount, size: family == .systemSmall ? 14 : 19,
+                                negative: !masked && items[index].negative)
+                        }
+                        Rectangle().fill(dividerColor).frame(height: 1)
+                    }.padding(.top, 3)
                 }
             }
             Spacer(minLength: 0)
             if !items.isEmpty {
-                Text(items.count == 1 ? "Maior gasto" : "\(items.count) maiores gastos").font(.system(size: 10)).foregroundColor(.secondary)
+                Text(items.count == 1 ? "Maior gasto" : "\(items.count) maiores gastos").font(.system(size: family == .systemSmall ? 11 : 14)).foregroundColor(.secondary)
             }
         }
     }
-
     private var singleSource: some View {
         let selected = entry.source ?? .salary
-        return VStack(alignment: .leading, spacing: 6) {
-            Text(selected.label).font(.headline)
-            Text(month).font(.caption).foregroundColor(.secondary)
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(selected.label).font(headingFont).lineLimit(1).minimumScaleFactor(0.75)
+            Text(month).font(.system(size: 15)).foregroundColor(.secondary)
             Spacer(minLength: 0)
-            WidgetMoney(text: amount(source(selected)?.remaining ?? ""), size: 28, negative: visible && source(selected)?.negative == true)
+            WidgetMoney(text: amount(source(selected)?.remaining ?? ""), size: 32, negative: visible && source(selected)?.negative == true)
             Spacer(minLength: 0)
-            Text("Restante do mês").font(.caption).foregroundColor(.secondary)
+            Text("Restante do mês").font(.system(size: 14)).foregroundColor(.secondary)
         }
     }
 
     @ViewBuilder private var surface: some View {
         if entry.kind == .summary {
-            LinearGradient(colors: [Color(red: 0.16, green: 0.46, blue: 0.94), Color(red: 0.25, green: 0.20, blue: 0.65)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [Color(red: 0.035, green: 0.392, blue: 0.855), Color(red: 0.082, green: 0.247, blue: 0.533)], startPoint: .topLeading, endPoint: .bottomTrailing)
         } else {
-            dark ? Color(red: 0.082, green: 0.118, blue: 0.208) : Color.white
+            dark ? Color(red: 0.051, green: 0.106, blue: 0.153) : Color.white
         }
     }
 

@@ -8,12 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.AtomicFile
-import android.view.View
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
@@ -82,70 +78,62 @@ class CategoryExpensesWidget : FinanceWidgetProvider()
 internal fun widgetPreferences(context: Context) = context.getSharedPreferences("finance_widget_options", Context.MODE_PRIVATE)
 
 class FinanceWidgetConfigurationActivity : Activity() {
-    private lateinit var sourceChoices: RadioGroup
-    private lateinit var showValues: CheckBox
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        if (::sourceChoices.isInitialized && ::showValues.isInitialized) {
-            val source = sourceChoices.findViewById<RadioButton>(sourceChoices.checkedRadioButtonId)?.tag as? String ?: "salary"
-            outState.putString("widget_source", source)
-            outState.putBoolean("widget_show_values", showValues.isChecked)
-        }
-        super.onSaveInstanceState(outState)
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setResult(RESULT_CANCELED)
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val manager = AppWidgetManager.getInstance(this)
         val info = manager.getAppWidgetInfo(id)
-        if (id == AppWidgetManager.INVALID_APPWIDGET_ID || info == null) { finish(); return }
-        val sourceConfiguration = info.provider.className == RemainingSourceWidget::class.java.name
-        val title = when (info.provider.className) {
-            RemainingSourceWidget::class.java.name -> "Restante por fonte"
-            MonthlyBalancesWidget::class.java.name -> "Restante do mês"
-            CategoryExpensesWidget::class.java.name -> "Categorias"
-            FinancialSummaryWidget::class.java.name -> "Resumo financeiro"
-            else -> { finish(); return }
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID || info == null || info.provider.packageName != packageName) {
+            finish()
+            return
         }
-        if (info.provider.packageName != packageName) { finish(); return }
-        val preferences = widgetPreferences(this)
-        val padding = (24 * resources.displayMetrics.density).toInt()
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(padding, padding, padding, padding) }
-        content.addView(TextView(this).apply { text = title; textSize = 24f })
-        content.addView(TextView(this).apply { text = "Dados do mês atual. Toque no widget para abrir e atualizar o SobraAí."; textSize = 16f })
-        val choices = RadioGroup(this)
-        sourceChoices = choices
-        val restoredSource = savedInstanceState?.getString("widget_source") ?: preferences.getString("source_$id", "salary")
-        if (sourceConfiguration) FinanceWidgetSource.entries.forEach { source ->
-            choices.addView(RadioButton(this).apply {
-                this.id = View.generateViewId()
-                tag = source.id
+        fun save(source: String) {
+            widgetPreferences(this).edit().putString("source_$id", source).putBoolean("visible_$id", true).apply()
+            renderFinanceWidget(this, manager, id)
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+            finish()
+        }
+        if (info.provider.className != RemainingSourceWidget::class.java.name) {
+            save("salary")
+            return
+        }
+        fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(32), dp(24), dp(24))
+            setBackgroundColor(getColor(br.com.sobraai.app.R.color.widget_background))
+        }
+        fun heading(value: String, size: Float) = TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(getColor(br.com.sobraai.app.R.color.widget_text))
+            setPadding(0, 0, 0, dp(16))
+        }
+        content.addView(heading("Qual saldo você quer acompanhar?", 26f))
+        content.addView(heading("Toque em uma fonte para adicionar o widget.", 16f))
+        FinanceWidgetSource.entries.forEach { source ->
+            content.addView(Button(this).apply {
                 text = source.label
-                isChecked = restoredSource == source.id
+                textSize = 18f
+                isAllCaps = false
+                gravity = android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+                setPadding(dp(20), 0, dp(20), 0)
+                setTextColor(getColor(br.com.sobraai.app.R.color.widget_text))
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(getColor(br.com.sobraai.app.R.color.widget_band))
+                    cornerRadius = dp(18).toFloat()
+                }
+                backgroundTintList = null
+                minHeight = dp(64)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
+                setOnClickListener { save(source.id) }
             })
         }
-        content.addView(choices)
-        val visible = CheckBox(this).apply {
-            text = "Mostrar valores na tela inicial"
-            isChecked = if (savedInstanceState?.containsKey("widget_show_values") == true)
-                savedInstanceState.getBoolean("widget_show_values") else preferences.getBoolean("visible_$id", false)
+        val scroll = ScrollView(this).apply {
+            addView(content)
+            setBackgroundColor(getColor(br.com.sobraai.app.R.color.widget_background))
         }
-        showValues = visible
-        content.addView(visible)
-        content.addView(Button(this).apply {
-            text = "Salvar widget"
-            setOnClickListener {
-                val selected = choices.findViewById<RadioButton>(choices.checkedRadioButtonId)?.tag as? String ?: "salary"
-                preferences.edit().putString("source_$id", selected).putBoolean("visible_$id", visible.isChecked).apply()
-                renderFinanceWidget(this@FinanceWidgetConfigurationActivity, manager, id)
-                setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
-                finish()
-            }
-        })
-        content.addView(Button(this).apply { text = "Cancelar"; setOnClickListener { finish() } })
-        val scroll = ScrollView(this).apply { addView(content) }
         ViewCompat.setOnApplyWindowInsetsListener(scroll) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)

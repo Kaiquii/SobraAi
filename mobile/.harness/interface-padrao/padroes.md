@@ -35,3 +35,8 @@ ação de adiantamento permanece em Detalhes; manter apenas estado/data. Entrada
 única pelas ações de calendário do card → modal de adiantamento → confirmação
 de remoção. O usuário forneceu a captura e autorizou retirar somente os botões,
 preservando o informativo e todo o restante do modal.
+
+22/12/2026: pedido explícito de widgets mais legíveis e fáceis de instalar,
+com prévias preenchidas e valores visíveis por padrão. A privacidade global
+do app continua prevalecendo. Escolhas visuais do agente e limites de validação
+em trabalhos/widgets-legiveis/spec.md.

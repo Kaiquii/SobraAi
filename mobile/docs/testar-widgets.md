@@ -31,9 +31,9 @@ uma verificação concluída e sem alterações de código posteriores ao build.
 3. Abra o SobraAí, entre na sua conta e aguarde o resumo financeiro carregar.
 4. Volte à tela inicial do aparelho, mantenha pressionada uma área vazia e abra
    **Widgets > SobraAí**. O caminho pode variar conforme o launcher.
-5. Adicione **Restante do mês**, marque **Mostrar valores na tela inicial** e salve.
+5. Adicione **Restante do mês**, sem precisar configurar ou confirmar visibilidade.
    Ele mostra Salário/Adiantamento em destaque e Renda extra/VA/VR na faixa inferior.
-6. Adicione **Categorias** e **Resumo financeiro**, configure a visibilidade e salve.
+6. Adicione **Categorias** e **Resumo financeiro**, também sem configuração.
    Categorias usa o relatório Premium da conta. Sem acesso confirmado, apresenta
    o aviso correspondente e mantém o restante dos widgets disponível.
 7. Se quiser uma fonte isolada, adicione **Restante por fonte** e escolha a fonte.
@@ -92,7 +92,7 @@ Sucesso sem assinatura não comprova provisionamento nem funcionamento no iPhone
 5. Entre na conta no app e aguarde o resumo financeiro carregar. Volte à tela
    inicial, abra a galeria de widgets e procure **SobraAí**.
 6. Adicione **Restante do mês**, **Categorias** e **Resumo financeiro**. No iOS 17+,
-   mantenha cada um pressionado, escolha **Editar Widget** e habilite **Mostrar valores**.
+   mantenha cada um pressionado, escolha **Editar Widget** e habilite **valores visíveis por padrão**.
    Restante por fonte continua disponível para consulta individual. No iOS 15/16,
    cada fonte aparece como uma opção própria na galeria, além dos três tipos.
 
@@ -108,14 +108,14 @@ Sucesso sem assinatura não comprova provisionamento nem funcionamento no iPhone
 - Resumo com disponível correto nas quatro combinações de exclusão de VA/VR.
 - Alterar uma renda/despesa e voltar à tela inicial para conferir a atualização.
 - Ocultar valores no app e conferir que os widgets não exibem números, inclusive
-  com TalkBack/VoiceOver. Ao mostrar novamente no app, a opção de cada widget prevalece.
+  com TalkBack/VoiceOver. Ao mostrar novamente no app, os widgets voltam a exibir os valores.
 - Sair da conta e entrar em outra: nenhum valor da conta anterior deve permanecer
   após o redesenho solicitado ao sistema. Repetir abertura com biometria cancelada.
 - Perder conexão e reabrir: os valores anteriores devem ficar identificados como
   antigos, sem falso zero. Sem cache, deve orientar abrir/atualizar o aplicativo.
 - Conferir temas claro/escuro, fonte ampliada, tamanhos suportados, toque para abrir
   o app e cancelamento da configuração sem perder a escolha anterior. No Android,
-  girar o aparelho durante a configuração deve preservar as escolhas ainda não salvas.
+  girar ou voltar antes de tocar na fonte não deve gravar nenhuma mudança.
 
 Os dados são atualizados com o app em primeiro plano e após alterações financeiras.
 O widget sozinho não consulta a API em segundo plano. O estado normal não mostra

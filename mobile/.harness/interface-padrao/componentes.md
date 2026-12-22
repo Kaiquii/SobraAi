@@ -44,3 +44,8 @@ AvailableBalancePresentation.availableBalanceSubtitle, em
 designSystem/.../feature/home/components/, deriva somente a legenda das flags
 e do sinal do saldo; FinanceSummaryContent mantém FinancialValue/privacidade,
 card existente e total fornecido pela API. Não foi criado controle alternativo.
+
+Widgets nativos: os quatro layouts em app/src/main/res/layout/widget_* e FinanceWidgetRendering
+consomem FinanceWidgetSnapshot. Layouts *_preview são exclusivos da galeria.
+FinanceWidgetConfigurationActivity atende somente a escolha da fonte em um toque;
+FinanceWidgetView/WidgetMoney são os equivalentes SwiftUI. Privacidade pelo snapshot comum.

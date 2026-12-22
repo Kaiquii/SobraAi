@@ -64,8 +64,8 @@ de uma nova instância e troca de conta invalidam os dados publicados. Cancelame
 de biometria mantém o widget sem valores. Alternar aplicativos com sessão já
 desbloqueada preserva o snapshot, conforme o comportamento existente da sessão.
 
-Na configuração Android e iOS 17+, Mostrar valores começa desligado em cada widget;
-o usuário pode habilitar explicitamente. A privacidade global do app prevalece.
+Os valores são visíveis por padrão, sem confirmação por widget.
+A privacidade global do app prevalece, inclusive nos widgets já instalados.
 No iOS 15/16, a galeria oferece uma opção fixa para cada fonte e os três outros tipos, com
 valores visíveis quando a privacidade global permitir. Os campos SwiftUI são
 marcados como sensíveis ao sistema.
@@ -81,14 +81,13 @@ cache em vez de interromper a aplicação.
 armazenamento e configuração do sistema. Não usa Compose nem cria uma apresentação
 paralela das telas financeiras. `FinanceWidgetRendering.kt` apresenta os quatro
 tipos; seus layouts/drawables e cores claro/escuro ficam em `app/src/main/res/`.
-A configuração permite escolher a fonte do widget individual e a
-visibilidade sem alterar a conta. Cancelar não modifica a configuração anterior.
+Resumo, Categorias e Restante do mês são adicionados diretamente. Somente o
+widget individual pede uma fonte; tocar nela conclui a inclusão. Voltar cancela.
 Cada instância tem sua própria fonte. Remover uma instância remove suas opções.
-Girar o aparelho durante a configuração preserva a fonte e a visibilidade ainda
-não salvas, sem gravar preferências ao cancelar.
+A fonte só é salva ao tocar; girar ou voltar antes da escolha não grava nada.
 
-Adicionar pela galeria de widgets do launcher: SobraAí, escolher o tipo, configurar
-e salvar. A reconfiguração pelo launcher depende do Android/launcher. O toque no
+Adicionar pela galeria de widgets do launcher: SobraAí e escolher o tipo.
+Somente Restante por fonte pede a escolha da fonte antes de concluir. A reconfiguração pelo launcher depende do Android/launcher. O toque no
 conteúdo abre o aplicativo respeitando a autenticação existente. Os providers
 são disponibilizados em todas as variantes, incluindo release.
 
@@ -99,8 +98,7 @@ A extensão é SwiftUI/WidgetKit, sem dependência do framework Kotlin. O app pu
 o snapshot via `IosFinanceWidgetStore` e `FinanceWidgetBridge`, que escreve o
 arquivo e solicita `WidgetCenter.reloadAllTimelines()`.
 
-No iOS 17+, Editar Widget permite escolher a fonte do widget individual e Mostrar
-valores em todos os tipos. No iOS 15/16, escolher a fonte na própria galeria de
+No iOS 17+, Editar Widget permite escolher somente a fonte do widget individual. No iOS 15/16, escolher a fonte na própria galeria de
 widgets; os três outros tipos também estão disponíveis. Restante do mês suporta
 médio/grande, Resumo e Categorias pequeno/médio/grande e Restante por fonte
 pequeno/médio. O link `sobraai://home` abre o app e
@@ -161,3 +159,23 @@ e [atualização Apple](https://developer.apple.com/documentation/widgetkit/keep
   App Groups, execução em aparelhos e validação visual/acessibilidade dos widgets.
   A conferência estrutural não substitui essas etapas. Nenhum AAB ou publicação
   de loja foi realizado.
+
+## Redesign de legibilidade e inclusão — 22/12/2026
+
+As quatro prévias Android usam layouts exclusivos com dados fictícios. No iOS,
+placeholder e snapshot de galeria também usam exemplos, nunca dados da conta.
+Os dados fictícios não são gravados nem usados na timeline dos widgets instalados.
+Os valores principais têm maior destaque, com fontes maiores, contraste reforçado
+e largura inicial de quatro células nos widgets gerais. A inclusão não exige
+ativar visibilidade: ocultar valores no app continua removendo os dados do snapshot.
+Build e testes não certificam aparência no launcher nem execução Apple; conferir
+tamanhos, fontes ampliadas, temas, inclusão e reconfiguração nos aparelhos.
+
+### Fidelidade ao mock aprovado
+
+O mock aprovado pelo usuário substitui a composição visual anterior: disponível
+centralizado, números e títulos em negrito, divisória no resumo, divisórias entre
+as fontes e separadores nas categorias. Layouts reais e prévias usam a mesma
+estrutura. O APK de teste desta revisão deve ser distinguido do APK anterior
+pelo nome do arquivo e hash, mantendo a versão do aplicativo e a assinatura debug.
+A comparação no launcher e a compilação Swift/WidgetKit continuam verificações próprias.

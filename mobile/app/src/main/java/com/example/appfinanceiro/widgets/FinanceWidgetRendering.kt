@@ -31,7 +31,7 @@ internal fun renderFinanceWidget(context: Context, manager: AppWidgetManager, id
     val snapshot = AndroidFinanceWidgetStore(context).read()
     val calendar = Calendar.getInstance()
     val current = snapshot.belongsTo(calendar.get(Calendar.MONTH) + 1, calendar.get(Calendar.YEAR))
-    val showValues = widgetPreferences(context).getBoolean("visible_$id", false)
+    val showValues = true
     val hasFinance = current && snapshot.status in listOf("ready", "stale")
     val visible = showValues && hasFinance
     val masked = if (hasFinance || snapshot.status == "hidden") "••••" else "—"
@@ -41,7 +41,7 @@ internal fun renderFinanceWidget(context: Context, manager: AppWidgetManager, id
     fun money(viewId: Int, value: String, textColor: Int? = null) {
         val text = SpannableString(value)
         val prefix = value.indexOf("R$")
-        if (prefix >= 0) text.setSpan(RelativeSizeSpan(0.72f), prefix, prefix + 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (prefix >= 0) text.setSpan(RelativeSizeSpan(0.82f), prefix, prefix + 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         views.setTextViewText(viewId, text)
         if (textColor != null) views.setTextColor(viewId, textColor)
     }

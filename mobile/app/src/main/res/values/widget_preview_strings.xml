@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="widget_preview_financial_summary_widget_value"><small>R$</small> 2.450,00</string>
+<string name="widget_preview_financial_summary_widget_income"><small>R$</small> 5.800,00</string>
+<string name="widget_preview_financial_summary_widget_expense"><small>R$</small> 3.350,00</string>
+<string name="widget_preview_monthly_balances_widget_salary_value"><small>R$</small> 1.380,00</string>
+<string name="widget_preview_monthly_balances_widget_advance_value"><small>R$</small> 420,00</string>
+<string name="widget_preview_monthly_balances_widget_extra_value"><small>R$</small> 150,00</string>
+<string name="widget_preview_monthly_balances_widget_va_value"><small>R$</small> 320,00</string>
+<string name="widget_preview_monthly_balances_widget_vr_value"><small>R$</small> 180,00</string>
+<string name="widget_preview_categories_widget_category_amount_0"><small>R$</small> 850,00</string>
+<string name="widget_preview_categories_widget_category_amount_1"><small>R$</small> 420,00</string>
+<string name="widget_preview_categories_widget_category_amount_2"><small>R$</small> 280,00</string>
+<string name="widget_preview_remaining_source_widget_value"><small>R$</small> 1.380,00</string>
+</resources>

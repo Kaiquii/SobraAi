@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-<color name="widget_background">#151E35</color>
+<color name="widget_background">#0D1B27</color>
 <color name="widget_text">#F5F6FF</color>
-<color name="widget_muted">#B6BED8</color>
+<color name="widget_muted">#C5D2E3</color>
 <color name="widget_accent">#90B5FF</color>
 <color name="widget_negative">#FFB4C6</color>
-<color name="widget_band">#29324D</color>
+<color name="widget_band">#203953</color>
 <color name="widget_summary_text">#FFFFFF</color>
 <color name="widget_summary_muted">#E1E8FF</color>
 <color name="widget_summary_negative">#FFD4E0</color>
+<color name="widget_divider">#496176</color>
+<color name="widget_summary_divider">#669EC8FF</color>
 </resources>
