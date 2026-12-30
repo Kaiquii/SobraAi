@@ -199,8 +199,9 @@ conter Push Notifications e os grupos exigidos. A configuração padrão usa
 `Widgets.entitlements`, com App Groups e Keychain, e não solicita registro APNs.
 A recuperação por consulta/timeline permanece no código.
 
-- Configurar o projeto Firebase e as opções FCM do cliente/servidor; Android não
-  depende de uma Conta Apple.
+- O projeto Firebase e o app Android já foram cadastrados conforme o registro
+  abaixo. A conta dedicada e a configuração local do servidor estão preparadas;
+  completar as opções FCM do cliente. Android não depende de uma Conta Apple.
 - Fazer backup, aplicar a migration 15 e publicar o backend sob autorização
   específica antes de considerar a recuperação automática ativa nos aparelhos.
 - Homologar push real, consultas em segundo plano e renovação/revogação em Android
@@ -226,6 +227,59 @@ A instalação não é permanente nem transfere a titularidade para uma conta pr
 As atualizações automáticas via novos endpoints dependem da publicação do backend;
 Firebase/APNs e entrega real continuam pendentes. A interface no aparelho deve
 ser conferida pelo usuário, além das evidências de instalação e execução.
+
+## Configuração Firebase — 30/12/2026
+
+Firebase foi vinculado ao projeto Google Cloud existente `sobraai-play-integrity`
+(SobraAi Play Integrity), na conta própria do responsável, com aceitação dos
+termos autorizada expressamente. Google Analytics permaneceu desativado e o
+console confirmou o plano gratuito Spark. Não foi habilitado serviço pago nem
+feito upgrade de faturamento.
+
+O app Android `br.com.sobraai.app`, apelido SobraAi Android, está cadastrado.
+A página Cloud Messaging confirmou a API FCM HTTP v1 ativada; a API legada
+permaneceu desativada. Isso prepara o provedor, mas não ativa o envio no backend
+nem comprova entrega em aparelho.
+
+A conta dedicada `sobraai-widgets-fcm` foi criada com o papel
+`roles/firebasecloudmessaging.admin`, sem reutilizar contas de Play Integrity,
+Billing ou a conta ampla Admin SDK. A chave foi gerada localmente e apenas o
+certificado público foi importado pelo console, conforme o
+[fluxo oficial do Google](https://docs.cloud.google.com/iam/docs/keys-upload).
+A chave inicial, cujo download não retornou arquivo local, foi excluída com
+autorização expressa; apenas a chave local permanece ativa nessa conta.
+
+O JSON privado está na pasta de chaves do projeto em Downloads, no subdiretório
+`Firebase Widgets`, com permissões 700 na pasta e 600 nos arquivos privados.
+O `backend/.env` ignorado foi preparado com as duas opções FCM, apontando para
+esse JSON. Não foi iniciado servidor nem alterada a configuração de produção.
+O certificado importado vence em **30/12/2027 às 18:35:27 UTC**: rotacionar a
+chave e atualizar o ambiente antes dessa data para preservar o envio.
+
+A autenticação OAuth e uma chamada FCM HTTP v1 com `validate_only=true`
+retornaram HTTP 200. Esse teste confirma a credencial e a permissão de envio,
+sem entregar mensagens. Não comprova registro, consulta ou redesenho em aparelho.
+O loader real `NewSenderFromEnv` também leu o `.env` local e autenticou com a
+mesma chave em uma verificação finita, sem iniciar a API ou exibir tokens.
+
+O repositório `Kaiquii/SobraAi` foi consultado e estava **público**. Nenhuma
+chave privada foi incluída no Git; o pedido de enviá-la pressupunha que ele fosse
+privado. Não alterar a visibilidade do repositório por inferência.
+
+Pendências:
+
+- Obter o `google-services.json` pela configuração do app e preencher as quatro
+  propriedades locais do cliente. A tentativa de download pelo navegador
+  automatizado não retornou um arquivo local confirmado; nenhum valor foi
+  aplicado ao `mobile/local.properties` nesta etapa.
+- Configurar a chave e as duas opções FCM no ambiente de produção autorizado,
+  usando o caminho privado do servidor, sem copiar caminhos locais do Mac.
+- Publicar o backend/migration e o cliente Android sob as autorizações próprias
+  de cada operação; validar registro, envio, consulta e redesenho no aparelho.
+
+O papel de envio segue a [orientação oficial do FCM](https://firebase.google.com/docs/cloud-messaging/control-access).
+Ele concede acesso ao serviço de mensagens; a chave deve ficar somente no
+servidor, com acesso restrito. Não incorporar a chave privada no APK.
 
 ## Publicação e rollback
 

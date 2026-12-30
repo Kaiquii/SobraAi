@@ -216,8 +216,12 @@ O projeto não deve depender da conta Apple da empresa. É necessária uma conta
 própria do responsável/projeto com Apple Developer Program e os recursos exigidos
 pelos widgets. O push Apple fica desativado por padrão; assinatura local existente
 não equivale à ativação APNs nem à publicação. As consultas automáticas ainda
-precisam do backend publicado com a migration 15. Firebase/FCM, provisionamento
-próprio e homologação em aparelhos continuam pendentes conforme o
+precisam do backend publicado com a migration 15. O projeto Firebase já está
+vinculado, com app Android cadastrado, FCM HTTP v1 ativo, Analytics desativado e
+plano Spark. A conta dedicada e a credencial de envio foram criadas e validadas
+com FCM `validate_only`, sem entregar mensagens. Configuração local do cliente,
+publicação/configuração do backend, provisionamento Apple próprio e homologação
+em aparelhos continuam pendentes conforme o
 [registro operacional](../../backend/docs/widget-sync.md#pendências-e-independência-da-conta-apple--30122026).
 
 A instalação de teste de 30/12/2026 reaproveitou a assinatura local anterior,
