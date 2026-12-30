@@ -1,4 +1,10 @@
-# Chave de upload Android — estado de 16/12/2026
+# Chave de upload Android
+
+Estado de 30/12/2026: AAB `1.5.6`/`156` enviado à revisão do Google para produção,
+com lançamento completo em 100% e publicação gerenciada desativada. A aprovação
+e a distribuição ainda dependem do Google. Consulte o [registro do AAB 156](#aab-156--30122026).
+
+## Estado histórico de 16/12/2026
 
 App: `br.com.sobraai.app`. Versão configurada: `1.5.4`, `versionCode 154`.
 A produção continua em 1.5.3. **A chave de upload está ativa, confirmada em
@@ -140,7 +146,53 @@ adicional de chave foi solicitada. Compras e catálogo efetivo não foram revali
 
 [Visão geral da publicação](https://play.google.com/console/u/1/developers/5176627783640493800/app/4973935979289511628/publishing).
 
-## Próximos passos
+## AAB 156 — 30/12/2026
+
+O proprietário autorizou gerar o AAB atualizado e enviá-lo à produção. A Play
+Console confirmou `1.5.5`/`155` como versão de produção e maior pacote enviado.
+O projeto foi configurado como `1.5.6`/`156`, preservando pacote, API, Firebase e
+a chave de upload ativa.
+
+Arquivo preparado:
+
+- `SobraAi-1.5.6-156-upload-signed.aab`, 9.618.912 bytes.
+- SHA-256: `c465f4a20b9ff389978df51879960861f14a41ffc2541a60785119a88ee163b8`.
+- Cópias locais em `mobile/.artifacts/play-156/` e em Downloads, fora do Git.
+- Assinatura JAR conferida com o certificado de upload ativo; original sem
+  assinatura preservado. Nenhuma chave foi regenerada.
+- `bundletool validate` aprovado. Pacote/versão, quatro widgets, serviço FCM,
+  Google Play Billing e quatro opções Firebase conferidos no AAB. A credencial
+  privada do servidor não está no pacote.
+- `harnessIos`, Lint release e `bundleRelease`/R8 aprovados. O harness cobre
+  Android/KMP, testes JVM e link dos frameworks Apple; não é teste em aparelho.
+
+O proprietário pediu expressamente **“manda para producao direto”** nesta
+publicação. A validação na faixa interna foi dispensada para o AAB 156, sem
+alterar a regra permanente do projeto. Não há comprovação de compras ou entrega
+FCM em Android com este pacote.
+
+O arquivo foi aceito na nova versão de produção, com nome `1.5.6` e notas pt-BR
+sobre atualização em segundo plano, correções visuais, sincronização e privacidade.
+A Play Console confirmou **“1 mudança enviada para revisão”** e **Alterações em
+análise / Produção / 1.5.6 / Iniciar o lançamento completo** em 30/12/2026.
+O lançamento foi configurado em 100%, mantendo o único país de destino existente
+(Brasil). Publicação gerenciada desativada: após aprovação, a distribuição será
+automática. A aprovação e a disponibilidade na loja ainda não foram confirmadas.
+
+O Google não apresentou erros bloqueantes nem perda de compatibilidade com
+dispositivos. O aviso não bloqueante foi a ausência de símbolos de depuração
+nativos. O mapeamento ReTrace foi anexado automaticamente. O grafo de dependências
+release não contém Firebase Analytics nem os módulos Google Measurement.
+
+[Visão geral da publicação](https://play.google.com/console/u/0/developers/5176627783640493800/app/4973935979289511628/publishing).
+
+Pendências desta versão: acompanhar aprovação/distribuição e validar em Android
+os widgets em segundo plano, recebimento FCM e compras. A dispensa de teste interno
+foi específica para o AAB 156. O rascunho interno antigo `1.5.4` não foi alterado.
+
+Referência da ferramenta: [bundletool oficial](https://developer.android.com/tools/bundletool).
+
+## Próximos passos registrados em 16/12
 
 1. A ativação e a comparação do certificado foram concluídas em 16/12. Preservar
    o JKS, as senhas e a evidência da chave ativa; não solicitar outra troca.

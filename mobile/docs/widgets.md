@@ -236,6 +236,13 @@ Android, validação prolongada em segundo plano e provisionamento Apple própri
 pendentes conforme o
 [registro operacional](../../backend/docs/widget-sync.md#pendências-e-independência-da-conta-apple--30122026).
 
+Em 30/12/2026, o AAB Android `1.5.6`/`156`, com configuração FCM conferida no
+artefato release, foi enviado à revisão do Google para produção em 100%. O
+proprietário dispensou expressamente a faixa interna para este pacote. A aprovação,
+a distribuição e a homologação real em Android continuam pendentes; o envio não
+comprova recebimento FCM nem atualização dos widgets no aparelho. Detalhes no
+[registro do AAB 156](../../docs/android-upload-key.md#aab-156--30122026).
+
 A instalação de teste de 30/12/2026 reaproveitou a assinatura local anterior,
 sem novo provisionamento remoto na conta empresarial. Certificado válido até
 26/10/2027 e perfil até 30/12/2027; isso não garante instalação permanente.

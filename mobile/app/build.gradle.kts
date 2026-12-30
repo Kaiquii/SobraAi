@@ -39,8 +39,8 @@ android {
         applicationId = "br.com.sobraai.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 154
-        versionName = "1.5.4"
+        versionCode = 156
+        versionName = "1.5.6"
 
         listOf("WIDGET_FIREBASE_APPLICATION_ID", "WIDGET_FIREBASE_API_KEY", "WIDGET_FIREBASE_PROJECT_ID", "WIDGET_FIREBASE_SENDER_ID").forEach { key ->
             val value = localProperties.getProperty(key).orEmpty().replace("\\", "\\\\").replace("\"", "\\\"")

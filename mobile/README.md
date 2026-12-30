@@ -60,7 +60,10 @@ Para testar os widgets sem publicar, use o [roteiro Android/iPhone](docs/testar-
 O preparo separa APK debug e fontes para Mac em `.artifacts/widgets-test/`, sem
 chaves/configurações privadas. O APK debug não atualiza a instalação assinada pela Play Store.
 
-A versão configurada continua `1.5.4`, código `154`. A candidata de upload criada
+A versão configurada é `1.5.6`, código `156`, com a configuração FCM dos widgets.
+O pacote de 30/12 e o estado de envio estão no
+[registro do AAB 156](../docs/android-upload-key.md#aab-156--30122026).
+A candidata de upload criada
 em 14/12/2026 está na pasta privada `Chaves SobraAi`, fora deste repositório.
 O keystore, o certificado público e o alias para a próxima assinatura estão
 documentados no [guia da chave de upload](../docs/android-upload-key.md).
