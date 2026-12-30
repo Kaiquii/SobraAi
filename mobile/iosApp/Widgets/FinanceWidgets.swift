@@ -318,6 +318,16 @@ private struct FinancialSummaryWidget: Widget {
 private struct LegacyFinanceWidget: Widget {
     let kind: FinanceWidgetKind
     var source: WidgetSource? = nil
+
+    init() {
+        kind = .balances
+    }
+
+    init(kind: FinanceWidgetKind, source: WidgetSource? = nil) {
+        self.kind = kind
+        self.source = source
+    }
+
     private var identifier: String {
         switch kind {
         case .balances: return "sobraai.monthly"
