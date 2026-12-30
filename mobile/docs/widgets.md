@@ -70,6 +70,27 @@ No iOS 15/16, a galeria oferece uma opção fixa para cada fonte e os três outr
 valores visíveis quando a privacidade global permitir. Os campos SwiftUI são
 marcados como sensíveis ao sistema.
 
+## Espaço e atualização dos textos
+
+Os quatro widgets reservam o espaço do aviso mesmo quando ele está vazio.
+Entrar, atualizar os dados, ocultar valores ou sair da conta não deve deslocar
+os saldos para fora do cartão. O aviso ocupa uma linha; o Android mantém o
+texto completo para acessibilidade mesmo quando o launcher o trunca visualmente.
+
+No iPhone, cada conteúdo usa a altura disponível dentro das margens do WidgetKit.
+Cabeçalhos, linhas financeiras, faixa inferior e avisos têm espaço próprio.
+Os valores monetários usam um único texto com atributos, preservando o prefixo
+menor, o sinal negativo e a proteção de privacidade. O tamanho respeita também
+a altura da linha. As atualizações não interpolam a geometria nem os caracteres
+entre o estado sem valores e o estado carregado.
+
+Conferir no aparelho os quatro tipos, tamanhos pequeno/médio/grande suportados,
+valores longos e negativos, fonte ampliada e temas claro/escuro. Repetir entrada
+com biometria, retorno à tela inicial, atualização e logout: títulos e avisos
+devem continuar dentro das margens, sem letras esticadas ou valores sobrepostos.
+Renderizações fora do launcher ajudam a revisar os limites, mas não comprovam
+a animação real do SpringBoard ou do launcher Android.
+
 Android mantém o snapshot em `noBackupFilesDir`, por escrita atômica. A extensão
 Apple lê somente `Library/Caches/finance-widget.json` no App Group, com proteção
 até o primeiro desbloqueio e exclusão de backup. Erros de escrita invalidam o

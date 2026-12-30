@@ -107,18 +107,21 @@ private struct WidgetMoney: View {
     let size: CGFloat
     var negative = false
     var onAccent = false
+    var maximumHeight: CGFloat = .infinity
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
     private var content: Text {
-        if let prefix = text.range(of: "R$") {
-            return Text(String(text[..<prefix.lowerBound])).font(.system(size: size * scale, weight: .bold))
-                + Text("R$").font(.system(size: size * scale * 0.82, weight: .bold))
-                + Text(String(text[prefix.upperBound...])).font(.system(size: size * scale, weight: .bold))
+        let fontSize = min(size * scale, maximumHeight / 1.2)
+        var value = AttributedString(text)
+        value.font = .system(size: fontSize, weight: .bold)
+        if let prefix = value.range(of: "R$") {
+            value[prefix].font = .system(size: fontSize * 0.82, weight: .bold)
         }
-        return Text(text).font(.system(size: size * scale, weight: .bold))
+        return Text(value)
     }
     var body: some View {
         content.monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundColor(negative ? (onAccent ? Color(red: 1, green: 0.83, blue: 0.88) : .red) : (onAccent ? .white : .primary))
             .privacySensitive()
     }
@@ -150,101 +153,134 @@ private struct FinanceWidgetView: View {
     private var dividerColor: Color {
         dark ? Color(red: 0.286, green: 0.38, blue: 0.463) : Color(red: 0.8, green: 0.835, blue: 0.882)
     }
-    private var headingFont: Font { .system(size: family == .systemSmall ? 18 : 22, weight: .bold) }
-    private func sourceColumn(_ item: WidgetSource, size: CGFloat) -> some View {
-        VStack(spacing: 6) {
-            Text(item.label).font(.system(size: 16)).lineLimit(1).minimumScaleFactor(0.75)
-            WidgetMoney(text: amount(source(item)?.remaining ?? ""), size: size, negative: visible && source(item)?.negative == true)
+    private func sourceColumn(_ item: WidgetSource, size: CGFloat, height: CGFloat) -> some View {
+        VStack(spacing: min(3, height * 0.05)) {
+            Text(item.label).font(.system(size: min(16, height * 0.3))).lineLimit(1).minimumScaleFactor(0.75)
+                .fixedSize(horizontal: false, vertical: true)
+            WidgetMoney(text: amount(source(item)?.remaining ?? ""), size: min(size, height * 0.45),
+                negative: visible && source(item)?.negative == true, maximumHeight: height * 0.55)
         }.frame(maxWidth: .infinity)
     }
-    private var sourceDivider: some View {
-        Rectangle().fill(dividerColor).frame(width: 1, height: family == .systemLarge ? 48 : 40)
+    private func sourceDivider(height: CGFloat) -> some View {
+        Rectangle().fill(dividerColor).frame(width: 1, height: min(48, height))
     }
     private var balances: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Restante do mês").font(headingFont).lineLimit(1).minimumScaleFactor(0.75)
-                Spacer(minLength: 8)
-                Text(month).font(.system(size: 14)).foregroundColor(.secondary)
+        GeometryReader { geometry in
+            let rowHeight = max(0, (geometry.size.height - 34) / 2)
+            let bandPadding: CGFloat = family == .systemLarge ? 9 : 4
+            let bandHeight = max(0, rowHeight - bandPadding * 2)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text("Restante do mês").font(.system(size: family == .systemLarge ? 22 : 20, weight: .bold))
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                    Spacer(minLength: 8)
+                    Text(month).font(.system(size: 12)).foregroundColor(.secondary).lineLimit(1)
+                }.frame(height: 24)
+                HStack(spacing: 4) {
+                    sourceColumn(.salary, size: family == .systemLarge ? 30 : 25, height: rowHeight)
+                    sourceDivider(height: rowHeight)
+                    sourceColumn(.advance, size: family == .systemLarge ? 30 : 25, height: rowHeight)
+                }.frame(height: rowHeight)
+                HStack(spacing: 4) {
+                    sourceColumn(.extra, size: 18, height: bandHeight)
+                    sourceDivider(height: bandHeight)
+                    sourceColumn(.va, size: 18, height: bandHeight)
+                    sourceDivider(height: bandHeight)
+                    sourceColumn(.vr, size: 18, height: bandHeight)
+                }.padding(.vertical, bandPadding).padding(.horizontal, 5)
+                    .frame(height: rowHeight)
+                    .background(dark ? Color(red: 0.125, green: 0.224, blue: 0.325) : Color(red: 0.929, green: 0.957, blue: 1), in: RoundedRectangle(cornerRadius: 17))
             }
-            Spacer(minLength: 0)
-            HStack(spacing: 4) {
-                sourceColumn(.salary, size: family == .systemLarge ? 30 : 25)
-                sourceDivider
-                sourceColumn(.advance, size: family == .systemLarge ? 30 : 25)
-            }
-            Spacer(minLength: 0)
-            HStack(spacing: 4) {
-                sourceColumn(.extra, size: 18)
-                sourceDivider
-                sourceColumn(.va, size: 18)
-                sourceDivider
-                sourceColumn(.vr, size: 18)
-            }.padding(.vertical, 9).padding(.horizontal, 5)
-                .background(dark ? Color(red: 0.125, green: 0.224, blue: 0.325) : Color(red: 0.929, green: 0.957, blue: 1), in: RoundedRectangle(cornerRadius: 17))
         }
     }
     private var summary: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("Resumo").font(headingFont).foregroundColor(.white)
-            Spacer(minLength: 0)
-            VStack(spacing: 5) {
-                Text("Disponível").font(.system(size: family == .systemSmall ? 13 : 16)).foregroundColor(.white)
-                WidgetMoney(text: amount(entry.snapshot.available), size: family == .systemSmall ? 28 : 42,
-                    negative: visible && entry.snapshot.availableNegative, onAccent: true)
-            }.frame(maxWidth: .infinity)
-            Spacer(minLength: 0)
-            summaryRow("Recebido", value: entry.snapshot.income)
-            Rectangle().fill(Color.white.opacity(0.4)).frame(height: 1)
-            summaryRow("Gasto", value: entry.snapshot.expense)
-            if visible && !entry.snapshot.excludedBenefits.isEmpty {
-                Text(entry.snapshot.excludedBenefits).font(.system(size: 10)).foregroundColor(.white.opacity(0.9))
-            }
+        GeometryReader { geometry in
+            let benefits = visible ? entry.snapshot.excludedBenefits : ""
+            let height = max(0, geometry.size.height - (benefits.isEmpty ? 0 : 14))
+            let labelSize = min(family == .systemSmall ? 13 : 16, height * 0.1)
+            let valueSize = min(family == .systemSmall ? 28 : 42, height * 0.23)
+            let rowSize = min(family == .systemSmall ? 12 : 20, height * 0.13)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Resumo").font(.system(size: min(family == .systemSmall ? 18 : 22, height * 0.15), weight: .bold))
+                    .foregroundColor(.white).lineLimit(1).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                VStack(spacing: 2) {
+                    Text("Disponível").font(.system(size: labelSize)).foregroundColor(.white).lineLimit(1)
+                    WidgetMoney(text: amount(entry.snapshot.available), size: valueSize,
+                        negative: visible && entry.snapshot.availableNegative, onAccent: true, maximumHeight: height * 0.28)
+                }.frame(maxWidth: .infinity)
+                Spacer(minLength: 0)
+                summaryRow("Recebido", value: entry.snapshot.income, size: rowSize)
+                Rectangle().fill(Color.white.opacity(0.4)).frame(height: 1)
+                summaryRow("Gasto", value: entry.snapshot.expense, size: rowSize)
+                if !benefits.isEmpty {
+                    Text(benefits).font(.system(size: 10)).foregroundColor(.white.opacity(0.9))
+                        .lineLimit(1).minimumScaleFactor(0.8).frame(height: 12)
+                }
+            }.frame(height: geometry.size.height)
         }
     }
-    private func summaryRow(_ title: String, value: String) -> some View {
+    private func summaryRow(_ title: String, value: String, size: CGFloat) -> some View {
         HStack(spacing: 4) {
-            Text(title).font(.system(size: family == .systemSmall ? 13 : 16)).foregroundColor(.white)
+            Text(title).font(.system(size: size)).foregroundColor(.white).lineLimit(1)
+                .minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
             Spacer(minLength: 0)
-            WidgetMoney(text: amount(value), size: family == .systemSmall ? 14 : 20, onAccent: true)
-        }.padding(.vertical, family == .systemSmall ? 1 : 4)
+            WidgetMoney(text: amount(value), size: size, onAccent: true, maximumHeight: size * 1.2)
+        }
     }
     private var categories: some View {
         let items = categoryVisible ? entry.snapshot.categoryData?.items ?? [] : []
         let masked = !entry.showValues || entry.snapshot.status == "hidden"
-        return VStack(alignment: .leading, spacing: 4) {
-            Text("Categorias").font(headingFont)
-            Spacer(minLength: 0)
-            ForEach(0..<3, id: \.self) { index in
-                if masked || index < items.count {
-                    VStack(spacing: 7) {
-                        HStack(spacing: 8) {
-                            RoundedRectangle(cornerRadius: 3).fill([Color(red: 0.5, green: 0.39, blue: 0.95), Color(red: 0.1, green: 0.71, blue: 0.65), Color(red: 0.25, green: 0.55, blue: 0.9)][index]).frame(width: 7, height: 22)
-                            Text(masked ? "••••" : items[index].name).font(.system(size: family == .systemSmall ? 13 : 17)).lineLimit(1)
-                                .privacySensitive().accessibilityLabel(masked ? "Categoria oculta" : items[index].name)
-                            Spacer(minLength: 2)
-                            WidgetMoney(text: masked ? "••••" : items[index].amount, size: family == .systemSmall ? 14 : 19,
-                                negative: !masked && items[index].negative)
-                        }
-                        Rectangle().fill(dividerColor).frame(height: 1)
-                    }.padding(.top, 3)
+        return GeometryReader { geometry in
+            let titleSize: CGFloat = family == .systemSmall ? 18 : 22
+            let captionHeight: CGFloat = items.isEmpty ? 0 : 16
+            let rowHeight = max(0, (geometry.size.height - titleSize * 1.3 - captionHeight - 8) / 3)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Categorias").font(.system(size: titleSize, weight: .bold)).lineLimit(1)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                ForEach(0..<3, id: \.self) { index in
+                    if masked || index < items.count {
+                        VStack(spacing: min(4, rowHeight * 0.1)) {
+                            HStack(spacing: family == .systemSmall ? 4 : 8) {
+                                RoundedRectangle(cornerRadius: 3)
+                                    .fill([Color(red: 0.5, green: 0.39, blue: 0.95), Color(red: 0.1, green: 0.71, blue: 0.65), Color(red: 0.25, green: 0.55, blue: 0.9)][index])
+                                    .frame(width: 7, height: min(22, rowHeight * 0.6))
+                                Text(masked ? "••••" : items[index].name)
+                                    .font(.system(size: min(family == .systemSmall ? 13 : 17, rowHeight * 0.5))).lineLimit(1)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .privacySensitive().accessibilityLabel(masked ? "Categoria oculta" : items[index].name)
+                                WidgetMoney(text: masked ? "••••" : items[index].amount,
+                                    size: min(family == .systemSmall ? 14 : 19, rowHeight * 0.6),
+                                    negative: !masked && items[index].negative, maximumHeight: rowHeight * 0.75)
+                            }
+                            Rectangle().fill(dividerColor).frame(height: 1)
+                        }.frame(height: rowHeight)
+                    }
                 }
-            }
-            Spacer(minLength: 0)
-            if !items.isEmpty {
-                Text(items.count == 1 ? "Maior gasto" : "\(items.count) maiores gastos").font(.system(size: family == .systemSmall ? 11 : 14)).foregroundColor(.secondary)
-            }
+                Spacer(minLength: 0)
+                if !items.isEmpty {
+                    Text(items.count == 1 ? "Maior gasto" : "\(items.count) maiores gastos")
+                        .font(.system(size: family == .systemSmall ? 11 : 14)).foregroundColor(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.8).frame(height: captionHeight)
+                }
+            }.frame(height: geometry.size.height)
         }
     }
     private var singleSource: some View {
         let selected = entry.source ?? .salary
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(selected.label).font(headingFont).lineLimit(1).minimumScaleFactor(0.75)
-            Text(month).font(.system(size: 15)).foregroundColor(.secondary)
-            Spacer(minLength: 0)
-            WidgetMoney(text: amount(source(selected)?.remaining ?? ""), size: 32, negative: visible && source(selected)?.negative == true)
-            Spacer(minLength: 0)
-            Text("Restante do mês").font(.system(size: 14)).foregroundColor(.secondary)
+        return GeometryReader { geometry in
+            let scale = min(1, max(0, geometry.size.height / 125))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(selected.label).font(.system(size: 22 * scale, weight: .bold)).lineLimit(1).minimumScaleFactor(0.75)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(month).font(.system(size: 15 * scale)).foregroundColor(.secondary).lineLimit(1)
+                Spacer(minLength: 0)
+                WidgetMoney(text: amount(source(selected)?.remaining ?? ""), size: 32 * scale,
+                    negative: visible && source(selected)?.negative == true, maximumHeight: geometry.size.height * 0.34)
+                Spacer(minLength: 0)
+                Text("Restante do mês").font(.system(size: 14 * scale)).foregroundColor(.secondary).lineLimit(1)
+            }.frame(height: geometry.size.height)
         }
     }
 
@@ -267,14 +303,19 @@ private struct FinanceWidgetView: View {
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             let notice = entry.snapshot.statusText(at: entry.date, showValues: entry.showValues, categories: entry.kind == .categories)
-            if !notice.isEmpty {
-                Text(notice).font(.system(size: 10)).foregroundColor(entry.kind == .summary ? .white.opacity(0.8) : .secondary).lineLimit(2)
-            }
+            Text(notice.isEmpty ? " " : notice).font(.system(size: 10))
+                .foregroundColor(entry.kind == .summary ? .white.opacity(0.8) : .secondary)
+                .lineLimit(1).minimumScaleFactor(0.8).fixedSize(horizontal: false, vertical: true)
+                .frame(height: 14, alignment: .leading).layoutPriority(1).accessibilityHidden(notice.isEmpty)
         }.widgetURL(URL(string: "sobraai://home"))
+            .transaction { transaction in
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
     }
 
     var body: some View {
-        if #available(iOS 17.0, *) { content.containerBackground(for: .widget) { surface } }
+        if #available(iOS 17.0, *) { content.contentTransition(.identity).containerBackground(for: .widget) { surface } }
         else { content.padding(16).background(surface) }
     }
 }

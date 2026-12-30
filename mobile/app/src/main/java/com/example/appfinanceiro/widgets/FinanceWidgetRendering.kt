@@ -111,7 +111,7 @@ internal fun renderFinanceWidget(context: Context, manager: AppWidgetManager, id
         }
     }
     views.setTextViewText(R.id.widget_notice, notice)
-    views.setViewVisibility(R.id.widget_notice, if (notice.isEmpty()) View.GONE else View.VISIBLE)
+    views.setViewVisibility(R.id.widget_notice, if (notice.isEmpty()) View.INVISIBLE else View.VISIBLE)
     val open = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     views.setOnClickPendingIntent(R.id.widget_content, PendingIntent.getActivity(context, id, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
     manager.updateAppWidget(id, views)
