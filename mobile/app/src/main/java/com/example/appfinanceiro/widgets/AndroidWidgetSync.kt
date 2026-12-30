@@ -35,6 +35,7 @@ internal object AndroidWidgetSync {
     internal val stateLock = Any()
     internal var cacheRevision = 0L
     private val refreshLock = Mutex()
+    private val authorizationLock = Mutex()
     private var session: String? = null
     private var generation = 0L
     private val api by lazy { WidgetSyncApi(ApiTransport(lazy(::createPlatformHttpClient), ApiConfiguration(BuildConfig.API_BASE_URL))) }
@@ -79,28 +80,31 @@ internal object AndroidWidgetSync {
         }
         schedule(app)
         scope.launch {
-            drainRevoked(app)
-            if (token == null) return@launch
-            try {
-                configureFirebase(app)
-                val registration = synchronized(stateLock) {
-                    val state = read(app)
-                    val installation = state.optString("installation").ifBlank { UUID.randomUUID().toString().also { state.put("installation", it); save(app, state) } }
-                    WidgetRegistration(installation, "android", state.optString("push"))
-                }
-                val grant = api.register(token, registration)
-                synchronized(stateLock) {
-                    val state = read(app)
-                    if (request != generation) {
-                        val revoked = state.optJSONArray("revoked") ?: JSONArray(); revoked.put(grant.token); state.put("revoked", revoked)
-                    } else {
-                        state.put("active", JSONObject().put("token", grant.token).put("owner", fingerprint(token)).put("registeredAt", System.currentTimeMillis()))
+            authorizationLock.withLock {
+                if (synchronized(stateLock) { request != generation }) return@withLock
+                drainRevoked(app)
+                if (token == null) return@withLock
+                try {
+                    configureFirebase(app)
+                    val registration = synchronized(stateLock) {
+                        val state = read(app)
+                        val installation = state.optString("installation").ifBlank { UUID.randomUUID().toString().also { state.put("installation", it); save(app, state) } }
+                        WidgetRegistration(installation, "android", state.optString("push"))
                     }
-                    save(app, state)
-                }
-                enqueue(app)
-            } catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { }
+                    val grant = api.register(token, registration)
+                    synchronized(stateLock) {
+                        val state = read(app)
+                        if (request != generation) {
+                            val revoked = state.optJSONArray("revoked") ?: JSONArray(); revoked.put(grant.token); state.put("revoked", revoked)
+                        } else {
+                            state.put("active", JSONObject().put("token", grant.token).put("owner", fingerprint(token)).put("registeredAt", System.currentTimeMillis()))
+                        }
+                        save(app, state)
+                    }
+                    enqueue(app)
+                } catch (cancel: CancellationException) { throw cancel }
+                catch (_: Exception) { }
+            }
         }
     }
     private suspend fun drainRevoked(context: Context): Boolean {

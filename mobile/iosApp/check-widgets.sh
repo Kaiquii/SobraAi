@@ -47,7 +47,7 @@ derived_data="$mobile_root/.artifacts/widgets-ios/DerivedData"
 xcodebuild -project "$ios_root/SobraAi.xcodeproj" -scheme SobraAi \
     -configuration Debug -sdk iphonesimulator \
     -destination 'generic/platform=iOS Simulator' \
-    -derivedDataPath "$derived_data" CODE_SIGNING_ALLOWED=NO build
+    -derivedDataPath "$derived_data" CODE_SIGNING_ALLOWED=NO ARCHS=arm64 ONLY_ACTIVE_ARCH=YES build
 
 app_path="$derived_data/Build/Products/Debug-iphonesimulator/SobraAi.app"
 extension_path="$app_path/PlugIns/SobraAiWidgets.appex"

@@ -1,5 +1,19 @@
 import Foundation
 
+actor WidgetAuthorizationQueue {
+    private var previous: Task<Void, Never>?
+
+    func enqueue(_ operation: @escaping @Sendable () async -> Void) -> Task<Void, Never> {
+        let prior = previous
+        let next = Task {
+            await prior?.value
+            await operation()
+        }
+        previous = next
+        return next
+    }
+}
+
 struct FinanceSourceValue: Codable {
     let id: String
     let label: String
@@ -171,6 +185,7 @@ private final class WidgetNetworkDelegate: NSObject, URLSessionTaskDelegate {
 
 actor FinanceWidgetSync {
     static let shared = FinanceWidgetSync()
+    private static let authorizationQueue = WidgetAuthorizationQueue()
     static var remotePushEnabled: Bool {
         (Bundle.main.object(forInfoDictionaryKey: "WidgetRemotePushEnabled") as? String)?.uppercased() == "YES"
     }
@@ -185,7 +200,10 @@ actor FinanceWidgetSync {
         defaults?.set(revision, forKey: "widget.accessRevision")
         if token == nil { defaults?.set(false, forKey: "widget.allowed") }
         defaults?.synchronize()
-        Task { await shared.authorize(token, revision: revision) }
+        Task {
+            let operation = await authorizationQueue.enqueue { await shared.authorize(token, revision: revision) }
+            await operation.value
+        }
     }
     private func request(_ method: String, path: String, token: String, body: [String: String]? = nil) async throws -> (Data, Int) {
         guard let raw = Bundle.main.object(forInfoDictionaryKey: "ApiBaseURL") as? String,
@@ -212,7 +230,8 @@ actor FinanceWidgetSync {
             await drainRevoked()
             guard let token, Self.defaults?.string(forKey: "widget.accessRevision") == revision else { return }
             state = try WidgetCredentialVault.read()
-            if let active = state.active, active.owner == owner, Date().timeIntervalSince(active.registeredAt) < 86400 {
+            if let active = state.active, active.owner == owner, Self.defaults?.bool(forKey: "widget.allowed") == true,
+               Date().timeIntervalSince(active.registeredAt) < 86400 {
                 Self.defaults?.set(true, forKey: "widget.allowed"); return
             }
             let defaults = Self.defaults

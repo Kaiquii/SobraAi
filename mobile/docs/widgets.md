@@ -13,8 +13,9 @@ tipos Swift e compilar para um destino genérico de simulador, sem iniciá-lo.
 
 ## Dados e atualização
 
-Os contratos de `GET /api/summary` e `GET /api/reports/categories` e as regras
-financeiras existentes são preservados. Nenhuma mudança na API é necessária.
+Os contratos de `GET /api/reports/summary` e `GET /api/reports/categories` e as regras
+financeiras existentes são preservados. A atualização em segundo plano usa as
+rotas específicas descritas no contrato backend dos widgets.
 O mês é sempre o atual do aparelho, independentemente do mês selecionado no app.
 Restante do mês mostra Salário e Adiantamento em destaque, com Renda extra, VA e
 VR na faixa inferior. Restante por fonte preserva a consulta de uma fonte isolada.
@@ -58,6 +59,13 @@ O horário “Atualizado às” corresponde à última consulta confirmada. Falh
 ou do servidor conserva o cache e seu horário; o mês anterior nunca é apresentado
 como pertencente ao novo. Não há garantia de intervalo exato ou atualização
 instantânea, pois os sistemas operacionais controlam a execução.
+
+Autorizações são processadas em série nos dois hosts. O iPhone aguarda a operação
+anterior antes de registrar ou revogar uma credencial; Android usa exclusão mútua
+e descarta gerações antigas antes do registro. Mudanças simultâneas de sessão,
+privacidade e verificação Premium não devem rotacionar a credencial usada por uma
+requisição mais recente. Acesso Apple invalidado força novo registro na próxima
+autorização, sem reutilizar a credencial pelo prazo de cache.
 
 Registro, credencial restrita, renovação, revogação, fila, configuração dos
 provedores, publicação e rollback estão no [contrato backend](../../backend/docs/widget-sync.md).
@@ -215,13 +223,17 @@ A comparação no launcher e a compilação Swift/WidgetKit continuam verificaç
 O projeto não deve depender da conta Apple da empresa. É necessária uma conta
 própria do responsável/projeto com Apple Developer Program e os recursos exigidos
 pelos widgets. O push Apple fica desativado por padrão; assinatura local existente
-não equivale à ativação APNs nem à publicação. As consultas automáticas ainda
-precisam do backend publicado com a migration 15. O projeto Firebase já está
+não equivale à ativação APNs nem à publicação. O backend foi publicado em produção
+com a migration 15. O projeto Firebase já está
 vinculado, com app Android cadastrado, FCM HTTP v1 ativo, Analytics desativado e
 plano Spark. A conta dedicada e a credencial de envio foram criadas e validadas
-com FCM `validate_only`, sem entregar mensagens. Configuração local do cliente,
-publicação/configuração do backend, provisionamento Apple próprio e homologação
-em aparelhos continuam pendentes conforme o
+com FCM `validate_only`, sem entregar mensagens. O JSON fornecido pelo responsável
+foi aplicado às quatro opções em `local.properties`, preservando a configuração
+existente. O APK debug contém essas opções e não contém a chave do servidor;
+`harnessIos` passou com essa configuração. O iPhone atualizado realizou registro
+e consulta dos widgets com HTTP 200 no backend publicado. Instalação/homologação
+Android, validação prolongada em segundo plano e provisionamento Apple próprio continuam
+pendentes conforme o
 [registro operacional](../../backend/docs/widget-sync.md#pendências-e-independência-da-conta-apple--30122026).
 
 A instalação de teste de 30/12/2026 reaproveitou a assinatura local anterior,
