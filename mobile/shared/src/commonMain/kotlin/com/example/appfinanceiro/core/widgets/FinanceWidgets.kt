@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlin.time.Clock
 
 interface FinanceWidgetStore {
+    fun authorize(sessionToken: String?) = Unit
     fun write(snapshot: FinanceWidgetSnapshot)
 }
 

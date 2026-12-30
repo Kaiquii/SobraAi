@@ -38,6 +38,7 @@ internal fun FinanceWidgetEffects(services: UiServices, widgets: FinanceWidgetCo
     }
     LaunchedEffect(token, revision, foregroundRevision, foreground, hidden, categoryAccess) {
         val current = token
+        services.widgets.authorize(current.takeUnless { hidden })
         if (current.isNullOrBlank()) { widgets.clear(); return@LaunchedEffect }
         if (hidden) { val date = today(); widgets.hide(date.month, date.year); return@LaunchedEffect }
         if (categoryAccess != WidgetCategoryAccess.Allowed) widgets.restrictCategories(categoryAccess, current)

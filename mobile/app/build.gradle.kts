@@ -42,6 +42,11 @@ android {
         versionCode = 154
         versionName = "1.5.4"
 
+        listOf("WIDGET_FIREBASE_APPLICATION_ID", "WIDGET_FIREBASE_API_KEY", "WIDGET_FIREBASE_PROJECT_ID", "WIDGET_FIREBASE_SENDER_ID").forEach { key ->
+            val value = localProperties.getProperty(key).orEmpty().replace("\\", "\\\\").replace("\"", "\\\"")
+            buildConfigField("String", key, "\"$value\"")
+        }
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
@@ -74,6 +79,8 @@ android {
 }
 
 dependencies {
+    implementation("androidx.work:work-runtime-ktx:2.11.2")
+    implementation("com.google.firebase:firebase-messaging:25.0.1")
     implementation(project(":shared"))
     implementation(project(":designSystem"))
     implementation(project(":sharedUi"))

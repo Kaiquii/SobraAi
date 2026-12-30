@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <application
+        android:name="com.example.appfinanceiro.widgets.WidgetSyncApplication"
         android:usesCleartextTraffic="false" android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -15,6 +16,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AppFinanceiro"
         tools:targetApi="31">
+
+        <service android:name="com.example.appfinanceiro.widgets.WidgetMessagingService" android:exported="false">
+            <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+        </service>
 
         <receiver android:name="com.example.appfinanceiro.widgets.RemainingSourceWidget" android:exported="false" android:label="Restante por fonte">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>

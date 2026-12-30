@@ -43,18 +43,26 @@ também descarta os dados anteriores; erros transitórios podem conservar os dad
 da mesma conta/período com indicação de desatualização. A API continua impondo
 a autorização. A extensão não usa papel do perfil ou dados locais para liberar acesso.
 
-`FinanceWidgetEffects` consulta o resumo ao abrir/desbloquear o app, retornar ao
-primeiro plano e após `FinanceDataChanges`, incluindo despesas, rendas e preferências.
-Enquanto o app está em primeiro plano, a consulta se repete a cada minuto para
-atualizar dados e detectar a virada de mês. Segundo plano interrompe novas consultas.
-O snapshot é local: mudanças feitas na Web ou em outro aparelho chegam ao abrir
-novamente o app ou na consulta seguinte enquanto ele estiver ativo.
+`FinanceWidgetEffects` consulta o resumo após alterações confirmadas, ao abrir/desbloquear
+ou retomar o app, e a cada minuto enquanto está em primeiro plano. Essa atualização
+local continua chegando aos widgets nas duas plataformas.
 
-Os widgets não fazem requisições nem recebem credenciais. O estado normal não
-mostra horário de atualização. Após uma hora ou falha de atualização, orientam abrir o app para atualizar;
-o sistema controla o instante de redesenho. Dados do mês anterior nunca são
-apresentados como pertencentes ao mês novo. No iOS, a timeline inclui a virada do
-mês e o momento em que os dados passam a ser considerados antigos.
+A recuperação não depende apenas do app aberto. O backend registra revisões na
+mesma transação financeira e envia uma invalidação por FCM/APNs. Os widgets buscam
+o snapshot restrito da conta. Android usa WorkManager com solicitação periódica de
+trinta minutos; iPhone consulta na timeline WidgetKit e também usa BGAppRefresh.
+No iOS 26+, há push direto para a extensão; nas versões anteriores, o host recebe
+o aviso silencioso. Nenhum push contém valores financeiros ou token de login.
+
+O horário “Atualizado às” corresponde à última consulta confirmada. Falha de rede
+ou do servidor conserva o cache e seu horário; o mês anterior nunca é apresentado
+como pertencente ao novo. Não há garantia de intervalo exato ou atualização
+instantânea, pois os sistemas operacionais controlam a execução.
+
+Registro, credencial restrita, renovação, revogação, fila, configuração dos
+provedores, publicação e rollback estão no [contrato backend](../../backend/docs/widget-sync.md).
+A sessão expirada continua exigindo autenticação; o acesso do widget não prolonga
+o vencimento do login.
 
 ## Privacidade e sessão
 
@@ -91,7 +99,8 @@ devem continuar dentro das margens, sem letras esticadas ou valores sobrepostos.
 Renderizações fora do launcher ajudam a revisar os limites, mas não comprovam
 a animação real do SpringBoard ou do launcher Android.
 
-Android mantém o snapshot em `noBackupFilesDir`, por escrita atômica. A extensão
+Android mantém o snapshot em `noBackupFilesDir`, por escrita atômica. A credencial
+de leitura e as revogações pendentes usam AES-GCM com chave Android Keystore. A extensão
 Apple lê somente `Library/Caches/finance-widget.json` no App Group, com proteção
 até o primeiro desbloqueio e exclusão de backup. Erros de escrita invalidam o
 cache em vez de interromper a aplicação.
@@ -200,3 +209,17 @@ as fontes e separadores nas categorias. Layouts reais e prévias usam a mesma
 estrutura. O APK de teste desta revisão deve ser distinguido do APK anterior
 pelo nome do arquivo e hash, mantendo a versão do aplicativo e a assinatura debug.
 A comparação no launcher e a compilação Swift/WidgetKit continuam verificações próprias.
+
+## Pendências de ativação e conta própria
+
+O projeto não deve depender da conta Apple da empresa. É necessária uma conta
+própria do responsável/projeto com Apple Developer Program e os recursos exigidos
+pelos widgets. O push Apple fica desativado por padrão; assinatura local existente
+não equivale à ativação APNs nem à publicação. As consultas automáticas ainda
+precisam do backend publicado com a migration 15. Firebase/FCM, provisionamento
+próprio e homologação em aparelhos continuam pendentes conforme o
+[registro operacional](../../backend/docs/widget-sync.md#pendências-e-independência-da-conta-apple--30122026).
+
+A instalação de teste de 30/12/2026 reaproveitou a assinatura local anterior,
+sem novo provisionamento remoto na conta empresarial. Certificado válido até
+26/10/2027 e perfil até 30/12/2027; isso não garante instalação permanente.

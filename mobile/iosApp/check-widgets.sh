@@ -3,8 +3,8 @@ set -eu
 
 mode=${1:---build}
 case "$mode" in
-    --typecheck|--build) ;;
-    *) printf '%s\n' 'Uso: /bin/sh iosApp/check-widgets.sh [--typecheck|--build]' >&2; exit 2 ;;
+    --typecheck|--build|--test-data) ;;
+    *) printf '%s\n' 'Uso: /bin/sh iosApp/check-widgets.sh [--typecheck|--build|--test-data]' >&2; exit 2 ;;
 esac
 
 if [ "$(uname -s)" != Darwin ]; then
@@ -14,6 +14,15 @@ fi
 
 ios_root=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 mobile_root=$(CDPATH= cd -- "$ios_root/.." && pwd)
+if [ "$mode" = --test-data ]; then
+    test_binary=$(mktemp /tmp/sobraai-widget-data.XXXXXX)
+    trap 'rm -f "$test_binary"' EXIT HUP INT TERM
+    xcrun --sdk macosx swiftc -swift-version 5 -parse-as-library \
+        "$ios_root/Widgets/FinanceWidgetData.swift" "$ios_root/Tests/WidgetDataTests.swift" -o "$test_binary"
+    "$test_binary" "$ios_root/Tests/widget-snapshot.json"
+    exit 0
+fi
+
 sdk_path=$(xcrun --sdk iphonesimulator --show-sdk-path)
 
 xcrun --sdk iphonesimulator swiftc -swift-version 5 -parse-as-library -typecheck \

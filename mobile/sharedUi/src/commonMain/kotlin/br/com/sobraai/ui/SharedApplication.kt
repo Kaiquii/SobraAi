@@ -39,7 +39,7 @@ fun SobraAiApp(services: UiServices) {
     val state by controller.state.collectAsState()
     val widgets = rememberFinanceWidgets(services)
     LaunchedEffect(state.route) {
-        if (state.route != AppRoute.Home) widgets.clear()
+        if (state.route != AppRoute.Home) { services.widgets.authorize(null); widgets.clear() }
     }
     val snackbars = remember { SnackbarHostState() }
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }

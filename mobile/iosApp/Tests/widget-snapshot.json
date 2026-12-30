@@ -1,0 +1,49 @@
+{
+  "available": "R$ 100,00",
+  "availableNegative": false,
+  "categoryData": {
+    "items": [],
+    "status": "premium_required",
+    "updatedAt": 0
+  },
+  "excludedBenefits": "",
+  "expense": "R$ 0",
+  "income": "R$ 100",
+  "month": 12,
+  "sources": [
+    {
+      "id": "salary",
+      "label": "Salário",
+      "negative": false,
+      "remaining": "R$ 100,00"
+    },
+    {
+      "id": "advance",
+      "label": "Adiantamento",
+      "negative": false,
+      "remaining": "R$ 0,00"
+    },
+    {
+      "id": "extra",
+      "label": "Renda extra",
+      "negative": false,
+      "remaining": "R$ 0,00"
+    },
+    {
+      "id": "va",
+      "label": "VA",
+      "negative": false,
+      "remaining": "R$ 0,00"
+    },
+    {
+      "id": "vr",
+      "label": "VR",
+      "negative": false,
+      "remaining": "R$ 0,00"
+    }
+  ],
+  "status": "ready",
+  "updatedAt": 1798653979407,
+  "version": 1,
+  "year": 2026
+}

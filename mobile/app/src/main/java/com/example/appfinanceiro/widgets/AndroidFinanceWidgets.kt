@@ -23,7 +23,10 @@ class AndroidFinanceWidgetStore(context: Context) : FinanceWidgetStore {
     private val app = context.applicationContext
     private val file = AtomicFile(File(app.noBackupFilesDir, "finance_widgets.json"))
 
-    override fun write(snapshot: FinanceWidgetSnapshot) {
+    override fun authorize(sessionToken: String?) { AndroidWidgetSync.authorize(app, sessionToken) }
+
+    override fun write(snapshot: FinanceWidgetSnapshot) = synchronized(AndroidWidgetSync.stateLock) {
+        AndroidWidgetSync.cacheRevision++
         try {
             val stream = file.startWrite()
             try {

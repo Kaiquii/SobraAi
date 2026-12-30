@@ -73,6 +73,9 @@ func AuthMiddleware() gin.HandlerFunc {
 
 		recordUserActivity(user.ID)
 
+		if expiry, err := claims.GetExpirationTime(); err == nil && expiry != nil {
+			c.Set("session_expires_at", expiry.Time)
+		}
 		c.Set("user_id", user.ID)
 		c.Set("user_email", user.Email)
 		c.Set("user_role", user.Role)

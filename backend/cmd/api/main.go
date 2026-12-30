@@ -14,6 +14,7 @@ import (
 	"Sobra_Ai_Back-end/internal/reports"
 	"Sobra_Ai_Back-end/internal/uploads"
 	"Sobra_Ai_Back-end/internal/users"
+	"Sobra_Ai_Back-end/internal/widgets"
 	"context"
 	"errors"
 	"log"
@@ -52,6 +53,17 @@ func main() {
 	activityContext, stopActivityTracking := context.WithCancel(context.Background())
 	activityTrackingDone := auth.StartUserActivityTracking(activityContext, database.DB, 30*time.Second)
 	playNotificationsDone := premium.StartGooglePlayNotifications(activityContext, database.DB)
+	widgetSender, err := widgets.NewSenderFromEnv()
+	if err != nil {
+		log.Fatalf("Configuracao de push dos widgets invalida: %v", err)
+	}
+	if widgetSender.FCMTokens == nil {
+		log.Print("Push Android dos widgets não configurado; consultas periódicas continuam disponíveis")
+	}
+	if widgetSender.APNsKey == nil {
+		log.Print("Push Apple dos widgets não configurado; consultas periódicas continuam disponíveis")
+	}
+	widgetPushDone := widgets.StartDispatcher(activityContext, database.DB, widgetSender)
 
 	if err := os.MkdirAll(uploads.Dir(), 0755); err != nil {
 		log.Fatalf("Erro ao preparar pasta de uploads: %v", err)
@@ -62,6 +74,7 @@ func main() {
 
 	stopActivityTracking()
 	<-playNotificationsDone
+	<-widgetPushDone
 	if err := <-activityTrackingDone; err != nil {
 		log.Printf("Erro ao realizar flush final de atividade: %v", err)
 	}
@@ -83,10 +96,13 @@ func newRouter() *gin.Engine {
 		auth.RegisterRoutes(api)
 		appversion.RegisterRoutes(api)
 		premium.RegisterWebhook(api)
+		widgetService := widgets.Service{DB: database.DB}
+		reports.RegisterWidgetRoutes(widgetService.ReadGroup(api))
 
 		protected := api.Group("/")
 		protected.Use(auth.AuthMiddleware())
 		{
+			widgetService.Register(protected)
 			expenses.RegisterRoutes(protected)
 			incomes.RegisterRoutes(protected)
 			reports.RegisterRoutes(protected)

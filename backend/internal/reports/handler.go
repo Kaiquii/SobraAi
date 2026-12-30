@@ -7,7 +7,10 @@ import (
 	"Sobra_Ai_Back-end/internal/incomes"
 	"Sobra_Ai_Back-end/internal/premium"
 	"Sobra_Ai_Back-end/internal/users"
+	"context"
+	"errors"
 	"fmt"
+	"gorm.io/gorm"
 	"math"
 	"net/http"
 	"sort"
@@ -30,6 +33,12 @@ func RegisterRoutes(rg *gin.RouterGroup) {
 		exclusive.GET("/month-comparison", getMonthComparison)
 		exclusive.GET("/export", exportReport)
 	}
+}
+
+func RegisterWidgetRoutes(rg *gin.RouterGroup) {
+	rg.GET("/summary", getMonthlySummary)
+	rg.GET("/snapshot", getWidgetSnapshot)
+	rg.GET("/categories", premium.RequireAccess, getCategorySummary)
 }
 
 func normalizeMoneySource(source string) string {
@@ -76,22 +85,28 @@ func getMonthlySummary(c *gin.Context) {
 		return
 	}
 
-	preferences, err := users.LoadBalancePreferences(c.Request.Context(), database.DB, userID)
+	result, err := loadMonthlySummary(c.Request.Context(), database.DB.WithContext(c.Request.Context()), userID, month, year)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao buscar preferencias de saldo"})
+		c.JSON(500, gin.H{"error": err.Error()})
 		return
+	}
+	c.JSON(200, result)
+}
+
+func loadMonthlySummary(ctx context.Context, db *gorm.DB, userID uint, month, year int) (gin.H, error) {
+	preferences, err := users.LoadBalancePreferences(ctx, db, userID)
+	if err != nil {
+		return nil, errors.New("Erro ao buscar preferencias de saldo")
 	}
 
 	var incomesList []incomes.Income
-	if err := database.DB.Where("user_id = ? AND month = ? AND year = ?", userID, month, year).Find(&incomesList).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao buscar rendas"})
-		return
+	if err := db.Where("user_id = ? AND month = ? AND year = ?", userID, month, year).Find(&incomesList).Error; err != nil {
+		return nil, errors.New("Erro ao buscar rendas")
 	}
 
 	var expensesList []expenses.Expense
-	if err := expenses.ApplyEffectivePeriod(database.DB.Preload("PaymentSplits").Where("user_id = ?", userID), month, year).Find(&expensesList).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao buscar despesas"})
-		return
+	if err := expenses.ApplyEffectivePeriod(db.Preload("PaymentSplits").Where("user_id = ?", userID), month, year).Find(&expensesList).Error; err != nil {
+		return nil, errors.New("Erro ao buscar despesas")
 	}
 
 	var totalIncome float64
@@ -149,7 +164,7 @@ func getMonthlySummary(c *gin.Context) {
 	totalGeralDisponivel := balanceWithBenefitPreferences(totalIncome-totalExpense, totalVA-spentVA, totalVR-spentVR,
 		preferences.ExcludeVAFromAvailable, preferences.ExcludeVRFromAvailable)
 
-	c.JSON(http.StatusOK, gin.H{
+	return gin.H{
 		"month":                     month,
 		"year":                      year,
 		"total_income":              totalIncome,
@@ -172,7 +187,7 @@ func getMonthlySummary(c *gin.Context) {
 		"total_gasto_vr":            spentVR,
 		"restante_va":               totalVA - spentVA,
 		"restante_vr":               totalVR - spentVR,
-	})
+	}, nil
 }
 
 func balanceWithBenefitPreferences(inclusive, remainingVA, remainingVR float64, excludeVA, excludeVR bool) float64 {
@@ -218,21 +233,28 @@ func getCategorySummary(c *gin.Context) {
 		}
 	}
 
+	result, err := loadCategorySummary(database.DB.WithContext(c.Request.Context()), userID, month, year)
+	if err != nil {
+		c.JSON(500, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(200, result)
+}
+
+func loadCategorySummary(db *gorm.DB, userID uint, month, year int) ([]CategoryResult, error) {
 	var expenseItems []expenses.Expense
-	query := database.DB.Where("user_id = ?", userID)
+	query := db.Where("user_id = ?", userID)
 	if month > 0 {
 		query = expenses.ApplyEffectivePeriod(query, month, year)
 	} else {
 		query = expenses.ApplyEffectiveYear(query, year)
 	}
 	if err := query.Find(&expenseItems).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao buscar resumo por categoria"})
-		return
+		return nil, errors.New("Erro ao buscar resumo por categoria")
 	}
-	categoryNames, err := loadCategoryNames(userID)
+	categoryNames, err := loadCategoryNamesFromDB(db, userID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Erro ao buscar categorias"})
-		return
+		return nil, errors.New("Erro ao buscar categorias")
 	}
 	totals := make(map[uint]float64)
 	for _, expense := range expenseItems {
@@ -259,7 +281,7 @@ func getCategorySummary(c *gin.Context) {
 	}
 	sort.Slice(results, func(i, j int) bool { return results[i].TotalAmount > results[j].TotalAmount })
 
-	c.JSON(http.StatusOK, results)
+	return results, nil
 }
 
 func getChartData(c *gin.Context) {
@@ -878,8 +900,12 @@ func getInstallmentCommitments(c *gin.Context) {
 }
 
 func loadCategoryNames(userID uint) (map[uint]string, error) {
+	return loadCategoryNamesFromDB(database.DB, userID)
+}
+
+func loadCategoryNamesFromDB(db *gorm.DB, userID uint) (map[uint]string, error) {
 	var categoriesList []categories.Category
-	if err := database.DB.Where("user_id = ?", userID).Find(&categoriesList).Error; err != nil {
+	if err := db.Where("user_id = ?", userID).Find(&categoriesList).Error; err != nil {
 		return nil, err
 	}
 

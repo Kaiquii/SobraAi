@@ -64,7 +64,8 @@ private struct SourceProvider: AppIntentTimelineProvider {
             source: WidgetSource(rawValue: configuration.source.rawValue), showValues: true)
     }
     func timeline(for configuration: RemainingSourceIntent, in context: Context) async -> Timeline<FinanceEntry> {
-        Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: .source,
+        _ = await FinanceWidgetSync.shared.refresh()
+        return Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: .source,
             source: WidgetSource(rawValue: configuration.source.rawValue), showValues: true),
             policy: .after(Date().addingTimeInterval(1800)))
     }
@@ -81,7 +82,8 @@ private struct VisibilityProvider: AppIntentTimelineProvider {
             kind: kind, source: nil, showValues: true)
     }
     func timeline(for configuration: FinancialSummaryIntent, in context: Context) async -> Timeline<FinanceEntry> {
-        Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: kind, showValues: true),
+        _ = await FinanceWidgetSync.shared.refresh()
+        return Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: kind, showValues: true),
             policy: .after(Date().addingTimeInterval(1800)))
     }
 }
@@ -97,8 +99,11 @@ private struct LegacyProvider: TimelineProvider {
             kind: kind, source: source, showValues: true))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<FinanceEntry>) -> Void) {
-        completion(Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: kind, source: source, showValues: true),
-            policy: .after(Date().addingTimeInterval(1800))))
+        Task {
+            _ = await FinanceWidgetSync.shared.refresh()
+            completion(Timeline(entries: entries(snapshot: FinanceWidgetFiles.read(), kind: kind, source: source, showValues: true),
+                policy: .after(Date().addingTimeInterval(1800))))
+        }
     }
 }
 
@@ -402,8 +407,21 @@ private struct LegacySourceWidgets: WidgetBundle {
     }
 }
 
-@main
-struct SobraAiWidgets: WidgetBundle {
+@available(iOS 26.0, *)
+private struct FinanceWidgetPushHandler: WidgetPushHandler {
+    func pushTokenDidChange(_ pushInfo: WidgetPushInfo, widgets: [WidgetInfo]) {
+        let token = widgets.isEmpty ? "" : pushInfo.token.map { String(format: "%02x", $0) }.joined()
+        Task { await FinanceWidgetSync.shared.updatePush(token) }
+    }
+}
+
+@available(iOS 26.0, *)
+private struct PushEnabledWidget<Base: Widget>: Widget {
+    init() { }
+    var body: some WidgetConfiguration { Base().body.pushHandler(FinanceWidgetPushHandler.self) }
+}
+
+private struct CompatibilityWidgets: WidgetBundle {
     var body: some Widget {
         if #available(iOS 17.0, *) {
             return WidgetBundleBuilder.buildBlock(MonthlyBalancesWidget(), CategoryExpensesWidget(), FinancialSummaryWidget(), RemainingSourceWidget())
@@ -411,5 +429,21 @@ struct SobraAiWidgets: WidgetBundle {
             return WidgetBundleBuilder.buildBlock(LegacySourceWidgets().body, LegacyFinanceWidget(kind: .balances),
                 LegacyFinanceWidget(kind: .categories), LegacyFinanceWidget(kind: .summary))
         }
+    }
+}
+
+@main
+struct SobraAiWidgets: WidgetBundle {
+    var body: some Widget {
+        #if WIDGET_REMOTE_PUSH
+        if #available(iOS 26.0, *) {
+            return WidgetBundleBuilder.buildBlock(PushEnabledWidget<MonthlyBalancesWidget>(), PushEnabledWidget<CategoryExpensesWidget>(),
+                PushEnabledWidget<FinancialSummaryWidget>(), PushEnabledWidget<RemainingSourceWidget>())
+        } else {
+            return WidgetBundleBuilder.buildBlock(CompatibilityWidgets().body)
+        }
+        #else
+        CompatibilityWidgets().body
+        #endif
     }
 }

@@ -1,3 +1,5 @@
+import BackgroundTasks
+import WidgetKit
 import Combine
 import SwiftUI
 import UIKit
@@ -28,8 +30,47 @@ private struct ComposeView: UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
 }
 
+final class WidgetBackgroundDelegate: NSObject, UIApplicationDelegate {
+    static var identifier: String { Bundle.main.bundleIdentifier! + ".widget-refresh" }
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: Self.identifier, using: nil) { task in
+            guard let refreshTask = task as? BGAppRefreshTask else { task.setTaskCompleted(success: false); return }
+            Self.schedule()
+            let operation = Task {
+                let refreshed = await FinanceWidgetSync.shared.refresh()
+                if refreshed { WidgetCenter.shared.reloadAllTimelines() }
+                refreshTask.setTaskCompleted(success: refreshed)
+            }
+            refreshTask.expirationHandler = { operation.cancel() }
+        }
+        if FinanceWidgetSync.remotePushEnabled {
+            if #available(iOS 26.0, *) { } else { application.registerForRemoteNotifications() }
+        }
+        Self.schedule()
+        return true
+    }
+    static func schedule() {
+        let request = BGAppRefreshTaskRequest(identifier: identifier)
+        request.earliestBeginDate = Date().addingTimeInterval(1800)
+        try? BGTaskScheduler.shared.submit(request)
+    }
+    func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
+        let token = deviceToken.map { String(format: "%02x", $0) }.joined()
+        Task { await FinanceWidgetSync.shared.updatePush(token) }
+    }
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+        fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        Task {
+            let refreshed = await FinanceWidgetSync.shared.refresh()
+            if refreshed { WidgetCenter.shared.reloadAllTimelines() }
+            completionHandler(refreshed ? .newData : .failed)
+        }
+    }
+}
+
 @main
 struct SobraAiApplication: App {
+    @UIApplicationDelegateAdaptor(WidgetBackgroundDelegate.self) private var widgetBackgroundDelegate
     @StateObject private var runtime = AppRuntime()
     @Environment(\.scenePhase) private var phase
 
@@ -62,7 +103,7 @@ struct SobraAiApplication: App {
             }
             .onChange(of: phase) { next in
                 if next == .inactive { runtime.app?.enterInactive() }
-                if next == .background { runtime.app?.enterBackground() }
+                if next == .background { runtime.app?.enterBackground(); WidgetBackgroundDelegate.schedule() }
                 if next == .active { runtime.app?.enterForeground() }
             }
             .onOpenURL { url in

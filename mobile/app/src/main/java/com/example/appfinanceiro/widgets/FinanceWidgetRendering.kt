@@ -91,14 +91,14 @@ internal fun renderFinanceWidget(context: Context, manager: AppWidgetManager, id
             notice = when {
                 snapshot.status == "signed_out" -> "Entre no SobraAí"
                 snapshot.status == "hidden" -> "Valores ocultos no app"
-                !current -> "Abra para atualizar"
+                !current -> "Atualização pendente"
                 data?.status == "premium_required" -> "Disponível no Premium"
                 data?.status == "checking" -> "Conferindo acesso…"
-                !hasCategories -> "Abra para atualizar"
+                !hasCategories -> "Atualização pendente"
                 !showValues -> ""
-                data?.status == "stale" || System.currentTimeMillis() - (data?.updatedAt ?: 0) > 3_600_000 -> "Dados antigos · abra o app"
+                data?.status == "stale" -> updatedText(data.updatedAt)
                 items.isEmpty() -> "Sem gastos neste mês"
-                else -> ""
+                else -> updatedText(data?.updatedAt ?: 0)
             }
         }
         else -> {
@@ -120,8 +120,15 @@ internal fun renderFinanceWidget(context: Context, manager: AppWidgetManager, id
 private fun financeNotice(snapshot: FinanceWidgetSnapshot, current: Boolean, showValues: Boolean): String = when {
     snapshot.status == "signed_out" -> "Entre no SobraAí"
     snapshot.status == "hidden" -> "Valores ocultos no app"
-    !current || snapshot.status !in listOf("ready", "stale") -> "Abra para atualizar"
+    !current || snapshot.status !in listOf("ready", "stale") -> "Atualização pendente"
     !showValues -> ""
-    snapshot.status == "stale" || System.currentTimeMillis() - snapshot.updatedAt > 3_600_000 -> "Dados antigos · abra o app"
-    else -> ""
+    else -> updatedText(snapshot.updatedAt)
+}
+
+private fun updatedText(timestamp: Long): String {
+    if (timestamp <= 0) return "Atualização pendente"
+    val updated = Calendar.getInstance().apply { timeInMillis = timestamp }
+    val now = Calendar.getInstance()
+    val sameDay = updated.get(Calendar.YEAR) == now.get(Calendar.YEAR) && updated.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+    return "Atualizado às " + SimpleDateFormat(if (sameDay) "HH:mm" else "dd/MM HH:mm", Locale.forLanguageTag("pt-BR")).format(updated.time)
 }

@@ -1,0 +1,267 @@
+# Atualização automática dos widgets
+
+## Fluxo
+
+O app publica o snapshot local após alterações confirmadas pela API. Em paralelo,
+a migration 15 registra uma revisão por usuário na mesma transação dos dados.
+O dispatcher consulta as revisões a cada dez segundos e envia uma invalidação
+sem valores financeiros pelo FCM ou APNs. O aparelho então busca um snapshot
+atual na API. WorkManager, timelines WidgetKit e BGAppRefresh recuperam avisos
+que não chegaram, com solicitação de intervalo de trinta minutos.
+
+Os sistemas operacionais controlam a execução e a entrega. Essa composição não
+oferece atualização instantânea garantida, nem funciona sem conexão. O horário
+exibido no widget é o da última consulta confirmada, não o momento do redesenho.
+
+## Contrato HTTP
+
+Todas as rotas usam HTTPS e não devem ser armazenadas por caches intermediários.
+A URL base do mobile continua sendo a mesma, sem adicionar `/api` à configuração.
+
+### Registrar ou renovar a instalação
+
+`PUT /api/widgets/device`, com `Authorization: Bearer <sessão do app>`:
+
+```json
+{
+  "installation_id": "identificador-aleatorio-da-instalacao",
+  "platform": "android",
+  "push_token": "token-do-provedor-ou-vazio",
+  "push_environment": "production"
+}
+```
+
+`platform`: `android`, `ios` para push silencioso do app anterior ao iOS 26, ou
+`ios_widget` para WidgetKit push no iOS 26+. Ambiente: `production` ou `sandbox`.
+
+Resposta 200:
+
+```json
+{
+  "widget_token": "credencial-aleatoria-de-leitura",
+  "expires_at": "2027-01-01T12:00:00Z",
+  "refresh_after_seconds": 1800
+}
+```
+
+A data acima é ilustrativa. A autorização nunca ultrapassa o vencimento da
+sessão autenticada que a emitiu. O teto adicional é de noventa dias. O login
+atual do projeto continua com a validade existente de sete dias; ela não foi
+ampliada. Registro repetido na mesma instalação rotaciona a credencial anterior.
+Trocar de conta também substitui o vínculo dessa instalação.
+
+### Consultar os widgets
+
+`GET /api/widgets/data/snapshot?month=12&year=2026`, com
+`Authorization: Widget <widget_token>`.
+
+Retorna o formato `FinanceWidgetSnapshot` versão 1, incluindo valores monetários
+formatados, cinco fontes, horário de confirmação e status das categorias. Usa as
+mesmas consultas e regras financeiras dos relatórios, em uma transação de leitura
+repeatable-read. Não recebe `user_id` do cliente. O acesso Premium é confirmado
+no servidor a cada consulta; contas sem acesso recebem `premium_required` e uma
+lista vazia de categorias. Não há token de login nem identificação pessoal no
+snapshot.
+
+Continuam disponíveis `GET /api/widgets/data/summary` e
+`GET /api/widgets/data/categories` para consultas restritas nos contratos dos
+relatórios existentes. A credencial Widget não é aceita nas rotas gerais da API.
+
+### Token de push e revogação
+
+`PUT /api/widgets/data/push`, com autorização Widget:
+
+```json
+{"push_token":"novo-token","push_environment":"production"}
+```
+
+Repetir o mesmo token e ambiente não gera outra invalidação. Isso evita um ciclo
+push → consulta → novo push. Um token diferente reativa a entrega pendente.
+
+`DELETE /api/widgets/data/device`, com autorização Widget, revoga a instalação.
+Credenciais inválidas, expiradas ou de usuário bloqueado recebem 401. Falhas de
+infraestrutura recebem 503; o cliente conserva o cache sem alterar seu horário.
+
+## Persistência e privacidade
+
+O banco armazena apenas o SHA-256 da credencial Widget. Ela só autoriza leitura
+dos widgets e alteração/revogação do próprio registro de push. Nunca é aceita
+como Bearer de login. O acesso bloqueado é conferido em cada consulta.
+
+O Android armazena as credenciais e revogações pendentes em arquivo AES-GCM,
+com chave no Android Keystore e fora dos backups. O iPhone usa um item de
+Keychain compartilhado exclusivamente entre os targets autorizados, acessível
+após o primeiro desbloqueio e somente neste aparelho. O JWT do app não é gravado
+nesses armazenamentos de widget; no iPhone ele passa transitoriamente pela ponte
+nativa para registrar a credencial restrita.
+
+Logout, ocultação de valores, bloqueio de uma nova instância por biometria e troca
+de conta retiram a autorização local imediatamente. A revogação remota é tentada
+e conservada para nova tentativa quando há falha de conexão. Respostas antigas
+são descartadas quando a autorização ou o snapshot local muda durante a consulta.
+A revogação remota de um aparelho offline só pode ocorrer quando ele se conectar;
+a credencial também fica sujeita ao vencimento da sessão.
+
+## Fila e cobertura das alterações
+
+`widget_revisions` agrega as alterações do usuário. Triggers cobrem despesas,
+rateios, rendas, categorias, preferências de saldo, cortesias e assinaturas
+Premium, compras Google Play e mudanças de papel/bloqueio. Patrimônio é separado
+do saldo mensal e não participa desses widgets. Atualização de atividade do
+usuário não gera invalidações.
+
+Cada instalação mantém a revisão entregue, tentativas e uma lease. A retirada é
+atômica com `FOR UPDATE SKIP LOCKED`, permitindo mais de um processo de API.
+Falhas recebem recuo exponencial, limitado a 256 minutos; provedor não configurado
+é tentado após cinco minutos. Token confirmado como inválido pelo provedor tem
+seu push desativado. Aceitação pelo provedor não comprova entrega ou redesenho no
+aparelho. Alterações revertidas por rollback não geram revisão persistente.
+
+## Configuração do backend
+
+Os valores reais e arquivos privados ficam fora do Git. Não reutilizar a
+credencial de Play Integrity ou a chave de upload Android como credencial FCM.
+
+| Variável | Uso |
+| --- | --- |
+| `WIDGET_FCM_CREDENTIALS_FILE` | Arquivo privado da conta de serviço autorizada a enviar FCM HTTP v1 |
+| `WIDGET_FCM_PROJECT_ID` | Projeto Firebase correspondente ao app Android |
+| `WIDGET_APNS_KEY_FILE` | Chave APNs privada em PEM/P8 |
+| `WIDGET_APNS_KEY_ID` | Identificador da chave APNs |
+| `WIDGET_APNS_TEAM_ID` | Equipe Apple dessa chave |
+| `WIDGET_APNS_TOPIC` | Bundle ID do host iOS em produção |
+| `WIDGET_APNS_SANDBOX_TOPIC` | Bundle ID Debug, quando diferente do host de produção |
+
+O sender acrescenta `.push-type.widgets` ao tópico somente para `ios_widget`.
+Usa prioridade normal FCM, APNs priority 5 e expiração de uma hora. Os pushes não
+contêm saldos, categorias, nomes, JWTs ou credenciais Widget. Sem as configurações
+do provedor, as consultas periódicas continuam possíveis; o envio real de push
+permanece indisponível e a revisão não é marcada como entregue.
+
+## Configuração Android
+
+No `mobile/local.properties` ignorado, configurar os dados públicos do app
+Firebase registrado para `br.com.sobraai.app`:
+
+```properties
+WIDGET_FIREBASE_APPLICATION_ID=application-id-do-firebase
+WIDGET_FIREBASE_API_KEY=api-key-do-cliente-firebase
+WIDGET_FIREBASE_PROJECT_ID=project-id-do-firebase
+WIDGET_FIREBASE_SENDER_ID=sender-id-do-firebase
+```
+
+O app inicializa o Firebase com essas opções. Nenhuma chave privada de conta de
+serviço vai para o APK. Sem a configuração cliente, FCM fica inativo e o
+WorkManager continua sendo a recuperação periódica. O primeiro login/desbloqueio
+é necessário para registrar a instalação. Atualizações não iniciam o app nem
+solicitam permissão para exibir notificações: são mensagens de dados para widgets.
+
+## Configuração Apple
+
+Os dois targets usam App Groups e Keychain compartilhado. A ativação de push
+exige também Push Notifications nos dois targets.
+O host também declara `fetch`, `remote-notification` e o identificador permitido
+do BGAppRefresh. Debug usa o ambiente de desenvolvimento; release usa produção.
+Os perfis de provisionamento precisam conter essas capabilities. Um build sem
+assinatura não comprova esse provisionamento.
+
+No iOS 26+, a extensão recebe o token pelo `WidgetPushHandler`. No iOS 15–25,
+o host registra APNs e processa o push silencioso. As timelines consultam a API
+também no iOS antigo, independentemente de o app principal estar em execução.
+Fechamento forçado, modo de baixo consumo, ausência de rede e restrições do
+sistema podem adiar ou impedir a recuperação em segundo plano.
+
+## Pendências e independência da conta Apple — 30/12/2026
+
+O responsável pelo projeto informou que não tem uma conta Apple disponível em casa
+e não pode depender da conta da empresa. A equipe D&O usada na instalação local
+anterior não é uma dependência operacional autorizada para a continuidade do
+SobraAi. Não criar chaves APNs, habilitar serviços, publicar o app ou renovar
+provisionamento nessa equipe por inferência.
+
+- Obter uma Conta Apple própria do responsável/projeto, com Apple Developer Program
+  ativo e permissões de assinatura/App Groups/Keychain/Push. A Personal Team gratuita
+  não atende à configuração completa dos widgets com App Groups.
+- Configurar os identificadores, grupo compartilhado, perfis e chave APNs nessa
+  equipe própria. A troca de equipe gera outro Bundle ID Debug e pode exigir nova
+  autenticação; não remover automaticamente o app atual nem seus dados.
+- O push Apple fica desativado por padrão. Para ativá-lo depois, configurar no
+  `mobile/iosApp/Configuration/Local.xcconfig` ignorado:
+
+```xcconfig
+WIDGET_REMOTE_PUSH_ENABLED = YES
+WIDGET_PUSH_SWIFT_CONDITION = WIDGET_REMOTE_PUSH
+WIDGET_SIGNING_ENTITLEMENTS = Configuration/WidgetsPush.entitlements
+```
+
+Esses valores precisam ser os mesmos nos dois targets. O perfil usado deve
+conter Push Notifications e os grupos exigidos. A configuração padrão usa
+`Widgets.entitlements`, com App Groups e Keychain, e não solicita registro APNs.
+A recuperação por consulta/timeline permanece no código.
+
+- Configurar o projeto Firebase e as opções FCM do cliente/servidor; Android não
+  depende de uma Conta Apple.
+- Fazer backup, aplicar a migration 15 e publicar o backend sob autorização
+  específica antes de considerar a recuperação automática ativa nos aparelhos.
+- Homologar push real, consultas em segundo plano e renovação/revogação em Android
+  e iPhone. Builds e transportes simulados não comprovam entrega real.
+
+A atualização local solicitada pode reaproveitar os artefatos de assinatura já
+existentes no Mac, sem autorizar criação de novos recursos na conta empresarial.
+Isso é uma instalação temporária de desenvolvimento e não uma solução permanente
+ou independente da conta usada para assinar. Novas assinaturas/renovações exigirão
+uma equipe disponível; não prometer funcionamento indefinido.
+
+## Instalação local de 30/12/2026
+
+A atualização foi compilada para o iPhone de Kaiqui e instalada com o mesmo Bundle
+ID Debug e os artefatos locais de assinatura usados anteriormente. Não foram
+criados perfis, habilitados serviços nem realizadas operações de provisionamento
+remoto na conta empresarial. O pacote foi conferido com push desativado, sem
+entitlement APNs, preservando App Groups e Keychain compartilhado.
+
+O certificado de assinatura usado vence em **26/10/2027**; o perfil incorporado
+vence em **30/12/2027**. Vale o prazo que vencer primeiro, sujeito a revogação.
+A instalação não é permanente nem transfere a titularidade para uma conta própria.
+As atualizações automáticas via novos endpoints dependem da publicação do backend;
+Firebase/APNs e entrega real continuam pendentes. A interface no aparelho deve
+ser conferida pelo usuário, além das evidências de instalação e execução.
+
+## Publicação e rollback
+
+Esta implementação local não autoriza deploy, alterações na VM, configurações
+de provedores ou migration no banco remoto.
+
+Para publicação autorizada: configurar os provedores, fazer backup verificável,
+aplicar `migrate up` antes do novo binário, publicar o backend e então os clientes.
+Conferir status da migration 15 e a fila com os dispositivos de teste. Não exibir
+credenciais, push tokens ou arquivos privados em logs de diagnóstico.
+
+O binário anterior rejeita migrations desconhecidas. Para retornar a ele, não
+basta trocar a imagem. Com a API parada, após backup e autorização específica,
+executar em transação: remover os triggers `widget_refresh` nas oito tabelas
+listadas acima, `widget_access_refresh` em `users`, a função
+`enqueue_widget_refresh`, as tabelas `widget_devices` e `widget_revisions`, e o
+registro de versão 15 de `schema_migrations`. Isso remove apenas a infraestrutura
+nova de widgets, incluindo suas credenciais, e exige novo registro dos clientes.
+Não executar esse rollback automaticamente. Alternativamente, manter o novo
+schema/binário e desativar os provedores enquanto se investiga o problema.
+
+## Verificações
+
+- `sh backend/scripts/test.sh`: formato, vet, build e suíte unitária com cobertura.
+- `go test -race -tags=widgetintegration ./internal/widgets -count=1`: integração
+  com PostgreSQL descartável escolhido por `WIDGET_TEST_DSN`, em loopback e banco
+  `sobraai_widget_test`. O teste recria o schema desse banco exclusivo.
+- `WIDGET_CONTRACT_OUT` permite exportar o snapshot sintético da integração para
+  conferir o contrato Swift. Nunca apontar esse teste para outro banco.
+- `mobile/iosApp/check-widgets.sh --test-data`: decodificação do contrato,
+  privacidade, Premium, período e horário sem iniciar simulador.
+- `harnessIos`, verificação Swift e build Xcode: Android/KMP, frameworks e host.
+
+A homologação real precisa de FCM/APNs configurados e backend publicado. Conferir
+mudanças pelo app e Web, dois aparelhos da mesma conta, conta diferente, retorno
+de modo avião, expiração de sessão, ocultação, logout, bloqueio biométrico,
+virada de mês, categorias Premium e retomada após atraso do sistema. Medir o tempo
+entre alteração, aceitação pelo provedor, consulta e redesenho; esses são eventos
+distintos. Não afirmar entrega real ou funcionamento contínuo com base nos mocks.

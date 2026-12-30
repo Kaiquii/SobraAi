@@ -1,2 +1,4 @@
 PRODUCT_BUNDLE_IDENTIFIER = br.com.sobraai.app.ios.dev$(DEVELOPMENT_TEAM)
 #include "Common.xcconfig"
+
+WIDGET_APNS_ENVIRONMENT = development
